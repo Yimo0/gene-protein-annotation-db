@@ -1,0 +1,47 @@
+{
+  "columns": ["counts","items"],
+  "cases": [
+    {
+      "id": "intersection",
+      "params": {"a":1,"b":2,"op":"intersection"},
+      "rows": [
+        [{"a":3,"b":3,"intersection":2,"union":4,"a_only":1,"b_only":1},[{"gene_id":2,"stable_id":"HGNC:1101","symbol":"BRCA2"},{"gene_id":3,"stable_id":"HGNC:9817","symbol":"RAD51"}]]
+      ]
+    },
+    {
+      "id": "union",
+      "params": {"a":1,"b":2,"op":"union"},
+      "rows": [
+        [{"a":3,"b":3,"intersection":2,"union":4,"a_only":1,"b_only":1},[{"gene_id":4,"stable_id":"HGNC:795","symbol":"ATM"},{"gene_id":1,"stable_id":"HGNC:1100","symbol":"BRCA1"},{"gene_id":2,"stable_id":"HGNC:1101","symbol":"BRCA2"},{"gene_id":3,"stable_id":"HGNC:9817","symbol":"RAD51"}]]
+      ]
+    },
+    {
+      "id": "a_minus_b",
+      "params": {"a":1,"b":2,"op":"a_minus_b"},
+      "rows": [
+        [{"a":3,"b":3,"intersection":2,"union":4,"a_only":1,"b_only":1},[{"gene_id":1,"stable_id":"HGNC:1100","symbol":"BRCA1"}]]
+      ]
+    },
+    {
+      "id": "b_minus_a",
+      "params": {"a":1,"b":2,"op":"b_minus_a"},
+      "rows": [
+        [{"a":3,"b":3,"intersection":2,"union":4,"a_only":1,"b_only":1},[{"gene_id":4,"stable_id":"HGNC:795","symbol":"ATM"}]]
+      ]
+    },
+    {
+      "id": "disjoint",
+      "params": {"a":1,"b":3,"op":"intersection"},
+      "rows": [
+        [{"a":3,"b":2,"intersection":0,"union":5,"a_only":3,"b_only":2},[]]
+      ]
+    },
+    {
+      "id": "self_difference",
+      "params": {"a":1,"b":1,"op":"a_minus_b"},
+      "rows": [
+        [{"a":3,"b":3,"intersection":3,"union":3,"a_only":0,"b_only":0},[]]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,210 @@
+{
+  "files": {
+    "gene_list.tsv": {
+      "accessed_at": "2026-12-08T07:17:30+00:00",
+      "byte_count": 10385,
+      "file_sha256": "87d0c92fbe5e672de77cc6a49113544c5671de9f5603f8ce8ba0e3e0f49c69ab",
+      "raw_file": "uniprot.tsv",
+      "raw_sha256": "1bb73529dfc7df5004ec63fcd7775f19084dadfe5c0dc24067ccff19820b5702",
+      "row_count": 440,
+      "source": "gene_list",
+      "source_url": "https://rest.uniprot.org/uniprotkb/stream?query=%28organism_id%3A9606%29+AND+%28reviewed%3Atrue%29+AND+%28go%3A0006281%29&format=tsv&fields=accession%2Cid%2Creviewed%2Corganism_id%2Cgene_primary%2Cgene_synonym%2Cprotein_name%2Clength%2Cversion%2Cxref_hgnc_full%2Cxref_geneid%2Cxref_ensembl_full",
+      "source_version": "2026_04"
+    },
+    "go_term_edges.tsv.gz": {
+      "accessed_at": "2026-12-08T07:18:12+00:00",
+      "byte_count": 38898,
+      "file_sha256": "5ed46eea005e4f47afa0d980d13ef4b922bc0ec14c74d5900334f3c82d77d512",
+      "raw_file": "go-basic.obo",
+      "raw_sha256": "b08d45b268b8c24ccb2513dbbbc7d4df9f6521c099b413f79eb31e06e0fa3bcc",
+      "row_count": 7941,
+      "source": "go_ontology",
+      "source_url": "https://release.geneontology.org/2026-08-05/ontology/go-basic.obo",
+      "source_version": "releases/2026-07-26"
+    },
+    "go_terms.tsv.gz": {
+      "accessed_at": "2026-12-08T07:18:12+00:00",
+      "byte_count": 220027,
+      "file_sha256": "03d8e95fffd4c42ed47cdd81b55ba9039af2b3cfe12ccf84b3ff1f92d0cd4f78",
+      "raw_file": "go-basic.obo",
+      "raw_sha256": "b08d45b268b8c24ccb2513dbbbc7d4df9f6521c099b413f79eb31e06e0fa3bcc",
+      "row_count": 4747,
+      "source": "go_ontology",
+      "source_url": "https://release.geneontology.org/2026-08-05/ontology/go-basic.obo",
+      "source_version": "releases/2026-07-26"
+    },
+    "goa_subset.gaf.gz": {
+      "accessed_at": "2026-12-08T07:17:50+00:00",
+      "byte_count": 464530,
+      "file_sha256": "d3a5665355223df221be4c9ebaff525892e7e701c9b776fe270b35c33d85814f",
+      "raw_file": "goa_human.gaf.gz",
+      "raw_sha256": "a0afba19dfb1f8fa996bc1bdcd61fd0c9bd4cf0d2bf2509d09ac86993c0e70a2",
+      "row_count": 40667,
+      "source": "go_gaf",
+      "source_url": "https://release.geneontology.org/2026-08-05/annotations/gaf/HUMAN-uniprot.gaf.gz",
+      "source_version": "2026-08-05"
+    },
+    "uniprot_entries.tsv.gz": {
+      "accessed_at": "2026-12-08T07:17:30+00:00",
+      "byte_count": 31836,
+      "file_sha256": "977e601d2e544b436b7fec614ea9c5e25182b55a24d3bf0970f5c767ed199a6b",
+      "raw_file": "uniprot.tsv",
+      "raw_sha256": "1bb73529dfc7df5004ec63fcd7775f19084dadfe5c0dc24067ccff19820b5702",
+      "row_count": 439,
+      "source": "uniprot",
+      "source_url": "https://rest.uniprot.org/uniprotkb/stream?query=%28organism_id%3A9606%29+AND+%28reviewed%3Atrue%29+AND+%28go%3A0006281%29&format=tsv&fields=accession%2Cid%2Creviewed%2Corganism_id%2Cgene_primary%2Cgene_synonym%2Cprotein_name%2Clength%2Cversion%2Cxref_hgnc_full%2Cxref_geneid%2Cxref_ensembl_full",
+      "source_version": "2026_04"
+    }
+  },
+  "generator_version": "1.0.0",
+  "quality": {
+    "alt_id_rows": 0,
+    "any_obsolete_term_rows": 1,
+    "candidate_hgnc_genes": 440,
+    "candidate_proteins": 439,
+    "candidate_proteins_without_hgnc": 1,
+    "canonical_form_id_rows": 39920,
+    "direct_terms_with_ancestors": 4651,
+    "distinct_context_terms": 450,
+    "distinct_direct_terms": 2539,
+    "evidence_code_counts": {
+      "EXP": 1281,
+      "HDA": 220,
+      "HEP": 1,
+      "HMP": 5,
+      "HTP": 22,
+      "IBA": 2035,
+      "IC": 65,
+      "IDA": 7055,
+      "IEA": 5465,
+      "IEP": 22,
+      "IGI": 84,
+      "IMP": 1712,
+      "IPI": 12562,
+      "ISA": 6,
+      "ISS": 821,
+      "NAS": 1512,
+      "ND": 3,
+      "TAS": 7796
+    },
+    "extension_rows": 2298,
+    "filtered_by_gene_ranking_rows": 0,
+    "filtered_non_candidate_rows": 822027,
+    "filtered_non_uniprotkb_rows": 47782,
+    "filtered_other_taxon_rows": 0,
+    "form_id_rows": 40667,
+    "gaf_header_lines": 4,
+    "iea_fraction": 0.13438414,
+    "iea_rows": 5465,
+    "isoform_rows": 740,
+    "not_rows": 66,
+    "obsolete_context_term_rows": 1,
+    "obsolete_term_rows": 0,
+    "proteins_without_gaf_rows": 0,
+    "proteins_without_hgnc": 1,
+    "raw_gaf_rows": 910476,
+    "selected_gaf_rows": 40667,
+    "selected_hgnc_genes": 440,
+    "selected_proteins": 439,
+    "terms_added_by_context": 96,
+    "terms_with_ancestors": 4747
+  },
+  "raw_manifest": {
+    "files": {
+      "go-basic.obo": {
+        "accessed_at": "2026-12-08T07:18:12+00:00",
+        "byte_count": 32227785,
+        "go_location": "dated_archive",
+        "resolved_url": "https://release.geneontology.org/2026-08-05/ontology/go-basic.obo",
+        "sha256": "b08d45b268b8c24ccb2513dbbbc7d4df9f6521c099b413f79eb31e06e0fa3bcc",
+        "source": "go_ontology",
+        "source_url": "https://release.geneontology.org/2026-08-05/ontology/go-basic.obo",
+        "source_version": "releases/2026-07-26"
+      },
+      "goa_human.gaf.gz": {
+        "accessed_at": "2026-12-08T07:17:50+00:00",
+        "byte_count": 12109254,
+        "gaf_header": {
+          "date-generated": "2026-07-28 19:42",
+          "gaf-version": "2.2",
+          "generated-by": "UniProt",
+          "go-version": "http://purl.obolibrary.org/obo/go/releases/2026-07-26/extensions/go-plus.ofn"
+        },
+        "go_location": "dated_archive",
+        "resolved_url": "https://release.geneontology.org/2026-08-05/annotations/gaf/HUMAN-uniprot.gaf.gz",
+        "sha256": "a0afba19dfb1f8fa996bc1bdcd61fd0c9bd4cf0d2bf2509d09ac86993c0e70a2",
+        "source": "go_gaf",
+        "source_url": "https://release.geneontology.org/2026-08-05/annotations/gaf/HUMAN-uniprot.gaf.gz",
+        "source_version": "2026-08-05"
+      },
+      "uniprot.tsv": {
+        "accessed_at": "2026-12-08T07:17:30+00:00",
+        "byte_count": 283300,
+        "resolved_url": "https://rest.uniprot.org/uniprotkb/stream?query=%28organism_id%3A9606%29+AND+%28reviewed%3Atrue%29+AND+%28go%3A0006281%29&format=tsv&fields=accession%2Cid%2Creviewed%2Corganism_id%2Cgene_primary%2Cgene_synonym%2Cprotein_name%2Clength%2Cversion%2Cxref_hgnc_full%2Cxref_geneid%2Cxref_ensembl_full",
+        "response_headers": {
+          "X-Total-Results": null,
+          "X-UniProt-Release": "2026_04",
+          "X-UniProt-Release-Date": "04-November-2026"
+        },
+        "result_count_check": {
+          "accessed_at": "2026-12-08T07:19:05+00:00",
+          "response_headers": {
+            "X-Total-Results": "439",
+            "X-UniProt-Release": "2026_04",
+            "X-UniProt-Release-Date": "04-November-2026"
+          },
+          "source_url": "https://rest.uniprot.org/uniprotkb/search?query=%28organism_id%3A9606%29+AND+%28reviewed%3Atrue%29+AND+%28go%3A0006281%29&format=list&size=0"
+        },
+        "sha256": "1bb73529dfc7df5004ec63fcd7775f19084dadfe5c0dc24067ccff19820b5702",
+        "source": "uniprot",
+        "source_url": "https://rest.uniprot.org/uniprotkb/stream?query=%28organism_id%3A9606%29+AND+%28reviewed%3Atrue%29+AND+%28go%3A0006281%29&format=tsv&fields=accession%2Cid%2Creviewed%2Corganism_id%2Cgene_primary%2Cgene_synonym%2Cprotein_name%2Clength%2Cversion%2Cxref_hgnc_full%2Cxref_geneid%2Cxref_ensembl_full",
+        "source_version": "2026_04",
+        "tsv_row_count": 439
+      }
+    },
+    "generator_version": "1.0.0",
+    "go_release": "2026-08-05",
+    "go_release_pointer": "https://current.geneontology.org/metadata/date.txt",
+    "schema_version": 1,
+    "uniprot_fields": [
+      "accession",
+      "id",
+      "reviewed",
+      "organism_id",
+      "gene_primary",
+      "gene_synonym",
+      "protein_name",
+      "length",
+      "version",
+      "xref_hgnc_full",
+      "xref_geneid",
+      "xref_ensembl_full"
+    ],
+    "uniprot_query": "(organism_id:9606) AND (reviewed:true) AND (go:0006281)"
+  },
+  "schema_version": 1,
+  "selection": {
+    "annotation_rule": "Keep all 17 fields, all evidence codes, NOT and isoforms for selected canonical accessions with DB=UniProtKB and first taxon=taxon:9606. Preserve duplicates.",
+    "decision": "all_below_450",
+    "experimental_codes_including_high_throughput": [
+      "EXP",
+      "HDA",
+      "HEP",
+      "HGI",
+      "HMP",
+      "HTP",
+      "IDA",
+      "IEP",
+      "IGI",
+      "IMP",
+      "IPI"
+    ],
+    "gene_count_unit": "Distinct HGNC IDs from full UniProt HGNC ID/symbol pairs.",
+    "ontology_rule": "Resolve alt IDs in GAF column 5 and GO identifiers in columns 8/16. Include these terms and all is_a/part_of ancestors and edges; retain obsolete terms.",
+    "ranking": "Rank by descending count of distinct (primary subtree GO ID, experimental code, GAF reference field) triples on positive, human UniProtKB rows; tie by numeric HGNC ID.",
+    "size_rule": "At most 550 distinct HGNC genes: keep all returned proteins and mapped genes, even below 450. Above 550: keep the top 500 genes and their candidate proteins.",
+    "theme_go_id": "GO:0006281",
+    "uniprot_query": "(organism_id:9606) AND (reviewed:true) AND (go:0006281)"
+  },
+  "snapshot_id": "2026-12-08"
+}

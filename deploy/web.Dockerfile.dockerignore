@@ -1,0 +1,11 @@
+**
+!frontend/
+!frontend/**
+!deploy/
+!deploy/nginx/
+!deploy/nginx/default.conf
+frontend/node_modules/
+frontend/dist/
+frontend/docs/
+**/.env
+**/.env.*

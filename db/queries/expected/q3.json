@@ -1,0 +1,48 @@
+{
+  "columns": ["accession","protein_name","genes","evidence_per_term"],
+  "cases": [
+    {
+      "id": "both_terms",
+      "params": {"go_a":"GO:0006281","go_b":"GO:0005634","evidence_category":null},
+      "rows": [
+        ["P38398","Breast cancer type 1 susceptibility protein",[{"gene_id":1,"stable_id":"HGNC:1100","symbol":"BRCA1"}],{"GO:0005634":["IDA"],"GO:0006281":["IEA","IMP"]}],
+        ["P51587","Breast cancer type 2 susceptibility protein",[{"gene_id":2,"stable_id":"HGNC:1101","symbol":"BRCA2"}],{"GO:0005634":["IDA"],"GO:0006281":["IMP"]}],
+        ["Q06609","DNA repair protein RAD51 homolog 1",[{"gene_id":3,"stable_id":"HGNC:9817","symbol":"RAD51"}],{"GO:0005634":["IEA"],"GO:0006281":["IMP"]}]
+      ]
+    },
+    {
+      "id": "experimental",
+      "params": {"go_a":"GO:0006281","go_b":"GO:0005634","evidence_category":"experimental"},
+      "rows": [
+        ["P38398","Breast cancer type 1 susceptibility protein",[{"gene_id":1,"stable_id":"HGNC:1100","symbol":"BRCA1"}],{"GO:0005634":["IDA"],"GO:0006281":["IMP"]}],
+        ["P51587","Breast cancer type 2 susceptibility protein",[{"gene_id":2,"stable_id":"HGNC:1101","symbol":"BRCA2"}],{"GO:0005634":["IDA"],"GO:0006281":["IMP"]}]
+      ]
+    },
+    {
+      "id": "swapped",
+      "params": {"go_a":"GO:0005634","go_b":"GO:0006281","evidence_category":null},
+      "rows": [
+        ["P38398","Breast cancer type 1 susceptibility protein",[{"gene_id":1,"stable_id":"HGNC:1100","symbol":"BRCA1"}],{"GO:0005634":["IDA"],"GO:0006281":["IEA","IMP"]}],
+        ["P51587","Breast cancer type 2 susceptibility protein",[{"gene_id":2,"stable_id":"HGNC:1101","symbol":"BRCA2"}],{"GO:0005634":["IDA"],"GO:0006281":["IMP"]}],
+        ["Q06609","DNA repair protein RAD51 homolog 1",[{"gene_id":3,"stable_id":"HGNC:9817","symbol":"RAD51"}],{"GO:0005634":["IEA"],"GO:0006281":["IMP"]}]
+      ]
+    },
+    {
+      "id": "same_go",
+      "params": {"go_a":"GO:0006281","go_b":"GO:0006281","evidence_category":null},
+      "rows": []
+    },
+    {
+      "id": "no_pair",
+      "params": {"go_a":"GO:0006281","go_b":"GO:9999999","evidence_category":null},
+      "rows": []
+    },
+    {
+      "id": "binding_and_nucleus",
+      "params": {"go_a":"GO:0003677","go_b":"GO:0005634","evidence_category":null},
+      "rows": [
+        ["Q06609","DNA repair protein RAD51 homolog 1",[{"gene_id":3,"stable_id":"HGNC:9817","symbol":"RAD51"}],{"GO:0005634":["IEA"],"GO:0003677":["IDA"]}]
+      ]
+    }
+  ]
+}

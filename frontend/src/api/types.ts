@@ -1,0 +1,64 @@
+import type { components, operations } from './schema'
+
+export const PAGE_SIZE = 50
+type Schema = components['schemas']
+type Params = components['parameters']
+type Query<Op extends keyof operations> = NonNullable<operations[Op]['parameters']['query']>
+
+export type Role = Schema['Role']
+export type Aspect = Schema['Aspect']
+export type EvidenceCategory = Schema['EvidenceCategory']
+export type Match = Params['Match']
+export type SetOperation = Params['CompareOp']
+export type SetScope = Params['Scope']
+export type IssueType = Schema['IssueType']
+export type GroupBy = Params['GroupBy']
+export type NoteTarget = Schema['TargetType']
+export type ExportFormat = NonNullable<Query<'export_gene_set'>['format']>
+export type ApiErrorBody = Schema['Error']
+export type PageInfo = Schema['PageInfo']
+export type Page<T> = PageInfo & { items: T[] }
+
+export type Credentials = Schema['Credentials']
+export type User = Schema['User']
+export type RegisteredResearcher = Schema['RegisteredResearcher']
+export type LoginResponse = Schema['LoginResult']
+export type Health = Schema['HealthAvailable']
+export type Meta = Schema['Meta']
+export type GeneRef = Schema['GeneBrief']
+export type GeneHit = Schema['GeneCandidate']
+export type GeneSearchParams = Query<'search_genes'>
+export type GeneResults = Schema['GeneSearchPage']
+export type GeneAlias = Schema['Alias']
+export type ProteinRef = Schema['LinkedProtein']
+export type GeneDetail = Schema['GeneDetail']
+export type ProteinDetail = Schema['ProteinDetail']
+export type Annotation = Schema['Annotation']
+export type AnnotationParams = Query<'list_annotations'>
+export type GoTerm = Schema['GoTerm']
+export type GoParams = Query<'search_go_terms'>
+export type GoProtein = Schema['ProteinMatch']
+export type GoProteinParams = Query<'find_proteins_by_go'>
+export type StatsParams = Query<'get_annotation_stats'>
+export type Stats = Schema['AnnotationStats']
+
+export type SetInput = Schema['CreateGeneSet']
+export type SetUpdate = Schema['UpdateGeneSet']
+export type GeneSet = Schema['GeneSet']
+export type SetMember = Schema['SetMember']
+export type SetDetail = Schema['GeneSetDetail']
+export type AddMembers = Schema['BatchAddRequest']
+export type AddResult = Schema['BatchAddResult']
+export type CompareParams = Query<'compare_gene_sets'>
+export type Comparison = Schema['ComparePage']
+export type BatchSource = Schema['Source']
+export type BatchStatus = Schema['BatchStatus']
+export type Batch = Schema['ImportBatch']
+export type BatchParams = Query<'list_imports'>
+export type Issue = Schema['ImportIssue']
+export type IssueParams = Query<'list_import_issues'>
+export type Note = Schema['Note']
+export type NewNote = Schema['CreateNote']
+export type Target = Pick<NewNote, 'target_type' | 'target_id'>
+export type NoteEdit = Schema['UpdateNote']
+export type NoteConflict = Schema['NoteConflict']['error']['details']

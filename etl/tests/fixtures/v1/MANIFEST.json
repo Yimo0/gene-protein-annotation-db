@@ -1,0 +1,56 @@
+{
+  "files": {
+    "gene_list.tsv": {
+      "accessed_at": "2026-12-08T00:00:00Z",
+      "byte_count": 65,
+      "file_sha256": "61b50cc52f81f00c0a10c41cf4088e639d2afedc207a1a317effa60adbd8d045",
+      "raw_sha256": "61b50cc52f81f00c0a10c41cf4088e639d2afedc207a1a317effa60adbd8d045",
+      "row_count": 2,
+      "source": "gene_list",
+      "source_url": "https://example.invalid/gene_list/v1",
+      "source_version": "v1"
+    },
+    "go_term_edges.tsv.gz": {
+      "accessed_at": "2026-12-08T00:00:00Z",
+      "byte_count": 71,
+      "file_sha256": "6217cc05db6279cb2590b8e9156b1745465e2e287aea757b8549f1fb28899321",
+      "raw_sha256": "6217cc05db6279cb2590b8e9156b1745465e2e287aea757b8549f1fb28899321",
+      "row_count": 1,
+      "source": "go_ontology",
+      "source_url": "https://example.invalid/go_ontology/v1",
+      "source_version": "v1"
+    },
+    "go_terms.tsv.gz": {
+      "accessed_at": "2026-12-08T00:00:00Z",
+      "byte_count": 146,
+      "file_sha256": "5b7c5f26aa3dcc9c5aaec8609e30b545be7bfaa7f524c72846cdb996f7387728",
+      "raw_sha256": "5b7c5f26aa3dcc9c5aaec8609e30b545be7bfaa7f524c72846cdb996f7387728",
+      "row_count": 3,
+      "source": "go_ontology",
+      "source_url": "https://example.invalid/go_ontology/v1",
+      "source_version": "v1"
+    },
+    "goa_subset.gaf.gz": {
+      "accessed_at": "2026-12-08T00:00:00Z",
+      "byte_count": 186,
+      "file_sha256": "df353ccd5f02476d9afae84050b6bc754c69593f2577227530ad9f0e58f8b259",
+      "raw_sha256": "df353ccd5f02476d9afae84050b6bc754c69593f2577227530ad9f0e58f8b259",
+      "row_count": 2,
+      "source": "go_gaf",
+      "source_url": "https://example.invalid/go_gaf/v1",
+      "source_version": "v1"
+    },
+    "uniprot_entries.tsv.gz": {
+      "accessed_at": "2026-12-08T00:00:00Z",
+      "byte_count": 214,
+      "file_sha256": "ff070381d3c89241639fc24291176c4e3ca6f4e214b2c643339e57cf568a3eb8",
+      "raw_sha256": "ff070381d3c89241639fc24291176c4e3ca6f4e214b2c643339e57cf568a3eb8",
+      "row_count": 2,
+      "source": "uniprot",
+      "source_url": "https://example.invalid/uniprot/v1",
+      "source_version": "v1"
+    }
+  },
+  "schema_version": 1,
+  "snapshot_id": "v1"
+}

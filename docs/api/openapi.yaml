@@ -1,0 +1,2220 @@
+openapi: 3.1.0
+info:
+  title: 基因—蛋白质功能注释数据库 API
+  version: 1.0.0
+  description: BIO3514 P01 基因—蛋白质功能注释数据库提供基因与蛋白查询、集合管理、导入审计、备注和账户接口。查询以人类 HGNC 基因、reviewed 典型蛋白及有效直接注释为范围，默认排除
+    NOT，保留 IEA。示例中的别名 DEMO_REPAIR、注释、批次、账户及计数均为演示数据。
+servers:
+  - url: /api/v1
+tags:
+  - name: auth
+    description: 账户与 Bearer 令牌
+  - name: genes
+    description: 基因与候选消歧
+  - name: proteins
+    description: 蛋白质与 GO 注释
+  - name: stats
+    description: 注释统计
+  - name: sets
+    description: 候选基因集合
+  - name: imports
+    description: 导入报告
+  - name: notes
+    description: 本地备注
+  - name: system
+    description: 连通性与版本
+security: []
+paths:
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: 登录
+      description: 公开。返回 Bearer 令牌和账户，凭据无效返回 401。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+            example:
+              username: demo_researcher
+              password: example-password-only
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResult'
+              example:
+                token: example.access.token
+                user:
+                  user_id: 7
+                  username: demo_researcher
+                  role: researcher
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: 注册研究者
+      description: 公开。只接受 username 和 password，角色由服务端固定为 researcher。传 role 返回 422。维护者通过命令行创建。成功后用登录接口领取令牌。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+            example:
+              username: demo_researcher
+              password: example-password-only
+      responses:
+        '201':
+          description: 已创建研究者。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisteredResearcher'
+              example:
+                user_id: 7
+                username: demo_researcher
+                role: researcher
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/me:
+    get:
+      tags: [auth]
+      operationId: get_current_user
+      summary: 当前账户
+      description: 任何已登录角色可读。
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                user_id: 7
+                username: demo_researcher
+                role: researcher
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /genes:
+    get:
+      tags: [genes]
+      operationId: search_genes
+      summary: 检索基因或蛋白标识符
+      description: 公开。每个命中的基因返回一行，附最高优先级的 matched_term 和 match_type。歧义保留全部候选并分页。没有命中返回空页。
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/GeneQuery'
+        - $ref: '#/components/parameters/Match'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeneSearchPage'
+              examples:
+                exact:
+                  summary: BRCA1 精确检索
+                  value:
+                    items:
+                      - gene_id: 1
+                        stable_id: HGNC:1100
+                        symbol: BRCA1
+                        full_name: BRCA1 DNA repair associated
+                        matched_term: BRCA1
+                        match_type: symbol
+                        n_proteins: 1
+                    page: 1
+                    page_size: 50
+                    total: 1
+                    ambiguous: false
+                ambiguous:
+                  summary: 同一个演示别名 DEMO_REPAIR 对应两个不同的 DNA 修复基因
+                  value:
+                    items:
+                      - gene_id: 1
+                        stable_id: HGNC:1100
+                        symbol: BRCA1
+                        full_name: BRCA1 DNA repair associated
+                        matched_term: DEMO_REPAIR
+                        match_type: synonym
+                        n_proteins: 1
+                      - gene_id: 2
+                        stable_id: HGNC:1101
+                        symbol: BRCA2
+                        full_name: BRCA2 DNA repair associated
+                        matched_term: DEMO_REPAIR
+                        match_type: synonym
+                        n_proteins: 1
+                    page: 1
+                    page_size: 50
+                    total: 2
+                    ambiguous: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /genes/{stable_id}:
+    get:
+      tags: [genes]
+      operationId: get_gene
+      summary: 基因详情
+      description: 公开。有效 Bearer 令牌可补充当前用户包含该基因的集合。匿名时 gene_sets 为空数组。
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/StableId'
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeneDetail'
+              example:
+                gene_id: 1
+                stable_id: HGNC:1100
+                symbol: BRCA1
+                id_namespace: HGNC
+                full_name: BRCA1 DNA repair associated
+                taxon_id: 9606
+                aliases:
+                  - alias: RNF53
+                    alias_type: synonym
+                    source: uniprot
+                proteins:
+                  - accession: P38398
+                    protein_name: Breast cancer type 1 susceptibility protein
+                    reviewed: true
+                    mapping_sources: [hgnc_xref]
+                gene_sets: []
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /proteins/{accession}:
+    get:
+      tags: [proteins]
+      operationId: get_protein
+      summary: 蛋白详情与注释计数
+      description: 公开。返回关联基因和与 v_protein_summary 同口径的有效直接正向注释计数。
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Accession'
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProteinDetail'
+              example:
+                protein_id: 11
+                accession: P38398
+                protein_name: Breast cancer type 1 susceptibility protein
+                entry_name: BRCA1_HUMAN
+                reviewed: true
+                seq_length: 1863
+                taxon_id: 9606
+                entry_version: 1
+                genes:
+                  - gene_id: 1
+                    stable_id: HGNC:1100
+                    symbol: BRCA1
+                summary:
+                  n_annotations: 2
+                  n_go_terms: 2
+                  n_p: 1
+                  n_f: 0
+                  n_c: 1
+                  n_experimental: 2
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /proteins/{accession}/annotations:
+    get:
+      tags: [proteins]
+      operationId: list_annotations
+      summary: 蛋白注释与证据
+      description: 公开。按有效注释行返回。同一个蛋白和 GO 术语可具有多条证据。筛选条件取交集。
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Accession'
+        - $ref: '#/components/parameters/Aspect'
+        - $ref: '#/components/parameters/EvidenceCategory'
+        - $ref: '#/components/parameters/EvidenceCode'
+        - $ref: '#/components/parameters/IncludeNot'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnotationPage'
+              example:
+                items:
+                  - annotation_id: 91
+                    go_id: GO:0006281
+                    go_name: DNA repair
+                    aspect: P
+                    relation: involved_in
+                    is_not: false
+                    evidence_code: IDA
+                    evidence_category: experimental
+                    reference: GO_REF:0000001
+                    with_from: null
+                    assigned_by: DEMO
+                    annotation_date: '2026-12-08'
+                    source_version: demo-2026-12
+                    batch_id: 42
+                page: 1
+                page_size: 50
+                total: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /go-terms:
+    get:
+      tags: [proteins]
+      operationId: search_go_terms
+      summary: GO 术语自动补全
+      description: 公开。按 ID 或名称前缀查询，n_proteins 统计具有该术语有效直接正向注释的不同蛋白。
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/GoQuery'
+        - $ref: '#/components/parameters/Aspect'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoTermPage'
+              example:
+                items:
+                  - go_id: GO:0006281
+                    name: DNA repair
+                    aspect: P
+                    n_proteins: 1
+                page: 1
+                page_size: 50
+                total: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /proteins:
+    get:
+      tags: [proteins]
+      operationId: find_proteins_by_go
+      summary: 同时具有两个 GO 术语的蛋白
+      description: 公开。示例 GET /proteins?go_all=GO:0006281,GO:0005634。每个蛋白返回两个术语各自的证据代码。
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/GoAll'
+        - $ref: '#/components/parameters/EvidenceCategory'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProteinMatchPage'
+              example:
+                items:
+                  - accession: P38398
+                    protein_name: Breast cancer type 1 susceptibility protein
+                    genes:
+                      - gene_id: 1
+                        stable_id: HGNC:1100
+                        symbol: BRCA1
+                    evidence_per_term:
+                      GO:0006281: [IDA]
+                      GO:0005634: [IDA]
+                page: 1
+                page_size: 50
+                total: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /stats/annotations:
+    get:
+      tags: [stats]
+      operationId: get_annotation_stats
+      summary: 注释汇总
+      description: 全库和公开集合可匿名统计。私有集合只允许所有者。每组分别统计不同蛋白数和注释条数，group 取所选维度的值。
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/GroupBy'
+        - $ref: '#/components/parameters/StatsSet'
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnotationStats'
+              example:
+                items:
+                  - group: P
+                    n_proteins: 1
+                    n_annotations: 1
+                  - group: C
+                    n_proteins: 1
+                    n_annotations: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /gene-sets:
+    get:
+      tags: [sets]
+      operationId: list_gene_sets
+      summary: 可见集合列表
+      description: 匿名可读公开集合。登录后可列出公开及自己的集合。我的集合页面使用 scope=mine。
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeneSetPage'
+              example:
+                items:
+                  - set_id: 12
+                    owner_id: 7
+                    name: DNA 修复候选
+                    description: 同源重组候选基因
+                    is_public: false
+                    created_at: '2026-12-08T02:30:00Z'
+                    updated_at: '2026-12-08T02:30:00Z'
+                    n_members: 1
+                page: 1
+                page_size: 50
+                total: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    post:
+      tags: [sets]
+      operationId: create_gene_set
+      summary: 创建集合
+      description: 需要 researcher 角色。owner_id 取自令牌，默认私有。同一所有者重名返回 409。
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGeneSet'
+            example:
+              name: DNA 修复候选
+              description: 同源重组候选基因
+              is_public: false
+      responses:
+        '201':
+          description: 集合已创建。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeneSet'
+              example:
+                set_id: 12
+                owner_id: 7
+                name: DNA 修复候选
+                description: 同源重组候选基因
+                is_public: false
+                created_at: '2026-12-08T02:30:00Z'
+                updated_at: '2026-12-08T02:30:00Z'
+                n_members: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /gene-sets/compare:
+    get:
+      tags: [sets]
+      operationId: compare_gene_sets
+      summary: 比较两个集合
+      description: 两个集合均须可读。匿名可比较公开集合。涉及私有集合时须为其所有者。counts 按完整集合计算。total 和分页仅作用于 op 的结果。
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SetA'
+        - $ref: '#/components/parameters/SetB'
+        - $ref: '#/components/parameters/CompareOp'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComparePage'
+              example:
+                items:
+                  - gene_id: 1
+                    stable_id: HGNC:1100
+                    symbol: BRCA1
+                page: 1
+                page_size: 50
+                total: 1
+                counts:
+                  a: 1
+                  b: 2
+                  intersection: 1
+                  union: 2
+                  a_only: 0
+                  b_only: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /gene-sets/{id}:
+    get:
+      tags: [sets]
+      operationId: get_gene_set
+      summary: 集合详情与成员页
+      description: 公开集合可匿名读取，私有集合只允许所有者。page、page_size 和 total 对应 members。
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SetId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeneSetDetail'
+              example:
+                set_id: 12
+                owner_id: 7
+                name: DNA 修复候选
+                description: 同源重组候选基因
+                is_public: false
+                created_at: '2026-12-08T02:30:00Z'
+                updated_at: '2026-12-08T02:30:00Z'
+                n_members: 1
+                members:
+                  - gene_id: 1
+                    stable_id: HGNC:1100
+                    symbol: BRCA1
+                    added_at: '2026-12-08T02:30:00Z'
+                page: 1
+                page_size: 50
+                total: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    patch:
+      tags: [sets]
+      operationId: update_gene_set
+      summary: 修改集合
+      description: 仅所有者可写。至少提交一个可变字段，同一所有者下名称须唯一。
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SetId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateGeneSet'
+            example:
+              is_public: true
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeneSet'
+              example:
+                set_id: 12
+                owner_id: 7
+                name: DNA 修复候选
+                description: 同源重组候选基因
+                is_public: true
+                created_at: '2026-12-08T02:30:00Z'
+                updated_at: '2026-12-08T02:30:00Z'
+                n_members: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      tags: [sets]
+      operationId: delete_gene_set
+      summary: 删除集合
+      description: 仅所有者可删除，同时移除集合成员。
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SetId'
+      responses:
+        '204':
+          description: 已删除，响应体为空。
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /gene-sets/{id}/members:
+    post:
+      tags: [sets]
+      operationId: add_gene_set_members
+      summary: 批量解析并添加成员
+      description: 仅所有者可写。一次最多 500 个输入。在同一事务内去重后写入，重复提交的成员计入 already_present。skip 跳过歧义输入，all 加入全部候选。未知输入逐项列入 unmapped。
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SetId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchAddRequest'
+            example:
+              identifiers: [BRCA1, BRCA2, NO_MATCH, DEMO_REPAIR]
+              on_ambiguous: skip
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchAddResult'
+              example:
+                added: 1
+                already_present: 1
+                unmapped: [NO_MATCH]
+                ambiguous:
+                  - input: DEMO_REPAIR
+                    candidates:
+                      - gene_id: 1
+                        stable_id: HGNC:1100
+                        symbol: BRCA1
+                      - gene_id: 2
+                        stable_id: HGNC:1101
+                        symbol: BRCA2
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /gene-sets/{id}/members/{gene_id}:
+    delete:
+      tags: [sets]
+      operationId: remove_gene_set_member
+      summary: 移除集合成员
+      description: 仅所有者可写。找不到指定的集合或成员时返回 404。
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SetId'
+        - $ref: '#/components/parameters/MemberGeneId'
+      responses:
+        '204':
+          description: 成员已移除，响应体为空。
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /gene-sets/{id}/export:
+    get:
+      tags: [sets]
+      operationId: export_gene_set
+      summary: 导出集合成员
+      description: 公开可匿名下载。私有集合只允许所有者。导出所有成员，首行为 stable_id、symbol、accessions。一个基因的多个 accession 用竖线分隔。
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SetId'
+        - $ref: '#/components/parameters/ExportFormat'
+      responses:
+        '200':
+          description: UTF-8 文本附件，格式由 format 决定。
+          headers:
+            Content-Disposition:
+              description: 下载文件名（attachment）。
+              schema: {type: string}
+          content:
+            text/tab-separated-values:
+              schema: {type: string}
+              example: "stable_id\tsymbol\taccessions\nHGNC:1100\tBRCA1\tP38398\n"
+            text/csv:
+              schema: {type: string}
+              example: 'stable_id,symbol,accessions
+
+                HGNC:1100,BRCA1,P38398
+
+                '
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /imports:
+    get:
+      tags: [imports]
+      operationId: list_imports
+      summary: 导入批次列表
+      description: 仅 maintainer。可按来源及状态筛选。
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ImportSource'
+        - $ref: '#/components/parameters/ImportStatus'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportPage'
+              example:
+                items:
+                  - batch_id: 42
+                    source: go_gaf
+                    source_url: https://example.org/demo/goa_subset.gaf.gz
+                    source_version: demo-2026-12
+                    accessed_at: '2026-12-08T02:30:00Z'
+                    file_name: goa_subset.gaf.gz
+                    sha256: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+                    snapshot_id: demo-2026-12-08
+                    status: succeeded
+                    n_read: 12
+                    n_inserted: 8
+                    n_unchanged: 1
+                    n_duplicate: 1
+                    n_rejected: 1
+                    n_unmapped: 1
+                    n_retired: 0
+                    error_message: null
+                    started_by: demo_cli
+                    started_at: '2026-12-08T02:30:00Z'
+                    finished_at: '2026-12-08T02:31:00Z'
+                page: 1
+                page_size: 50
+                total: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /imports/{batch_id}:
+    get:
+      tags: [imports]
+      operationId: get_import
+      summary: 批次报告
+      description: 仅 maintainer。返回来源、版本、校验和、时间、状态、各类处理计数和失败原因。n_retired 单独计数。
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BatchId'
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportBatch'
+              example:
+                batch_id: 42
+                source: go_gaf
+                source_url: https://example.org/demo/goa_subset.gaf.gz
+                source_version: demo-2026-12
+                accessed_at: '2026-12-08T02:30:00Z'
+                file_name: goa_subset.gaf.gz
+                sha256: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+                snapshot_id: demo-2026-12-08
+                status: succeeded
+                n_read: 12
+                n_inserted: 8
+                n_unchanged: 1
+                n_duplicate: 1
+                n_rejected: 1
+                n_unmapped: 1
+                n_retired: 0
+                error_message: null
+                started_by: demo_cli
+                started_at: '2026-12-08T02:30:00Z'
+                finished_at: '2026-12-08T02:31:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /imports/{batch_id}/issues:
+    get:
+      tags: [imports]
+      operationId: list_import_issues
+      summary: 批次问题与未映射清单
+      description: 仅 maintainer。JSON 按页返回。TSV 带表头并导出全部符合 type 的问题，忽略分页参数。
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BatchId'
+        - $ref: '#/components/parameters/IssueType'
+        - $ref: '#/components/parameters/IssueFormat'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 默认返回问题页。format=tsv 返回 UTF-8 附件。
+          headers:
+            Content-Disposition:
+              description: 下载文件名（attachment）。issues 的 JSON 响应省略此头。
+              schema: {type: string}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuePage'
+              example:
+                items:
+                  - line_no: 15
+                    source_id: NO_MATCH
+                    issue_type: unmapped
+                    reason: No matching protein accession.
+                page: 1
+                page_size: 50
+                total: 1
+            text/tab-separated-values:
+              schema: {type: string}
+              example: "line_no\tsource_id\tissue_type\treason\n15\tNO_MATCH\tunmapped\tNo matching protein accession.\n"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /notes:
+    get:
+      tags: [notes]
+      operationId: list_notes
+      summary: 对象的本地备注
+      description: 公开。用 target_type 和内部数字 ID 指向基因、蛋白或注释。
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/TargetType'
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotePage'
+              example:
+                items:
+                  - note_id: 5
+                    target_type: protein
+                    target_id: 11
+                    body: 已复核 BRCA1 证据来源。
+                    version: 3
+                    author_id: 9
+                    updated_by: 9
+                    updated_at: '2026-12-08T02:30:00Z'
+                page: 1
+                page_size: 50
+                total: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    post:
+      tags: [notes]
+      operationId: create_note
+      summary: 新建本地备注
+      description: 仅 maintainer。创建后 version 为 1。target_id 采用与 target_type 对应的内部主键。
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateNote'
+            example:
+              target_type: protein
+              target_id: 11
+              body: 待复核 BRCA1 证据来源。
+      responses:
+        '201':
+          description: 备注已创建。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+              example:
+                note_id: 5
+                target_type: protein
+                target_id: 11
+                body: 待复核 BRCA1 证据来源。
+                version: 1
+                author_id: 9
+                updated_by: 9
+                updated_at: '2026-12-08T02:30:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /notes/{id}:
+    put:
+      tags: [notes]
+      operationId: update_note
+      summary: 按版本更新备注
+      description: 仅 maintainer。提交读取时的 version，成功更新后递增。版本不符返回 409 和当前备注，客户端可刷新后重新编辑。
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/NoteId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateNote'
+            example:
+              body: 已复核 BRCA1 证据来源。
+              version: 2
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+              example:
+                note_id: 5
+                target_type: protein
+                target_id: 11
+                body: 已复核 BRCA1 证据来源。
+                version: 3
+                author_id: 9
+                updated_by: 9
+                updated_at: '2026-12-08T02:30:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /health:
+    get:
+      tags: [system]
+      operationId: get_health
+      summary: 数据库健康检查
+      description: 公开。成功执行 SELECT 1 返回 200。数据库未配置或不可连接时返回 503。
+      security: []
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthAvailable'
+              example:
+                status: ok
+                db: ok
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          description: 健康检查失败。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthUnavailable'
+              example:
+                status: error
+                db: unavailable
+  /meta:
+    get:
+      tags: [system]
+      operationId: get_meta
+      summary: 各来源最新版本
+      description: 公开。按 finished_at、batch_id 降序选择每个来源最近一次 succeeded 导入。忽略运行中、失败或已退役批次。
+      security: []
+      responses:
+        '200':
+          description: 成功。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meta'
+              examples:
+                populated:
+                  summary: 最新成功批次
+                  value:
+                    - source: go_gaf
+                      source_version: demo-2026-12
+                      snapshot_id: demo-2026-12-08
+                      batch_id: 42
+                fresh:
+                  summary: 空库或尚无成功批次
+                  value: []
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: 页码从 1 开始。
+      schema: {type: integer, minimum: 1, default: 1}
+      example: 1
+    PageSize:
+      name: page_size
+      in: query
+      description: 每页记录数，超过 100 返回 400。
+      schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+      example: 50
+    GeneQuery:
+      name: q
+      in: query
+      description: 符号、别名、HGNC / NCBI / Ensembl ID 或蛋白 accession。
+      required: true
+      schema: {type: string, minLength: 1}
+      example: BRCA1
+    Match:
+      name: match
+      in: query
+      description: 大小写无关的精确或前缀匹配。
+      schema:
+        type: string
+        enum: [exact, prefix]
+        default: exact
+      example: exact
+    StableId:
+      name: stable_id
+      in: path
+      description: 基因的 HGNC 稳定 ID。
+      required: true
+      schema:
+        $ref: '#/components/schemas/StableId'
+      example: HGNC:1100
+    Accession:
+      name: accession
+      in: path
+      description: 典型 UniProt accession。
+      required: true
+      schema:
+        $ref: '#/components/schemas/Accession'
+      example: P38398
+    Aspect:
+      name: aspect
+      in: query
+      description: P 生物过程、F 分子功能、C 细胞组分。
+      schema:
+        $ref: '#/components/schemas/Aspect'
+      example: P
+    EvidenceCategory:
+      name: evidence_category
+      in: query
+      description: 证据类别。
+      schema:
+        $ref: '#/components/schemas/EvidenceCategory'
+      example: experimental
+    EvidenceCode:
+      name: evidence_code
+      in: query
+      description: GAF 证据代码。
+      schema: {type: string, minLength: 1}
+      example: IDA
+    IncludeNot:
+      name: include_not
+      in: query
+      description: true 时同时展示带 NOT 的有效注释。
+      schema: {type: boolean, default: false}
+      example: false
+    GoQuery:
+      name: q
+      in: query
+      description: GO ID 或术语名称前缀。
+      required: true
+      schema: {type: string, minLength: 1}
+      example: DNA repair
+    GoAll:
+      name: go_all
+      in: query
+      description: 两个不同 GO ID，用逗号分隔。两个术语均须有符合筛选条件的直接正向注释。
+      required: true
+      schema:
+        type: array
+        minItems: 2
+        maxItems: 2
+        uniqueItems: true
+        items:
+          $ref: '#/components/schemas/GoId'
+      example: ['GO:0006281', 'GO:0005634']
+      style: form
+      explode: false
+    GroupBy:
+      name: group_by
+      in: query
+      description: 统计分组维度。
+      schema:
+        type: string
+        enum: [aspect, evidence_category, evidence_code]
+        default: aspect
+      example: aspect
+    StatsSet:
+      name: set_id
+      in: query
+      description: 只统计调用者可读集合中基因所关联的蛋白。
+      schema:
+        $ref: '#/components/schemas/Id'
+      example: 12
+    Scope:
+      name: scope
+      in: query
+      description: readable 含公开集合及自己的集合。mine 只返回自己拥有的集合，须登录。
+      schema:
+        type: string
+        enum: [readable, mine]
+        default: readable
+      example: mine
+    SetId:
+      name: id
+      in: path
+      description: 集合 ID。
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+      example: 12
+    MemberGeneId:
+      name: gene_id
+      in: path
+      description: 成员基因的内部 gene_id。
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+      example: 1
+    SetA:
+      name: a
+      in: query
+      description: 左集合 ID。
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+      example: 12
+    SetB:
+      name: b
+      in: query
+      description: 右集合 ID。
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+      example: 13
+    CompareOp:
+      name: op
+      in: query
+      description: 作用于两个集合的运算，差集按指定方向计算。
+      schema:
+        type: string
+        enum: [intersection, union, a_minus_b, b_minus_a]
+        default: intersection
+      example: intersection
+    ExportFormat:
+      name: format
+      in: query
+      description: 下载格式。
+      schema:
+        type: string
+        enum: [tsv, csv]
+        default: tsv
+      example: tsv
+    ImportSource:
+      name: source
+      in: query
+      description: 筛选导入来源。
+      schema:
+        $ref: '#/components/schemas/Source'
+      example: go_gaf
+    ImportStatus:
+      name: status
+      in: query
+      description: 筛选批次状态。
+      schema:
+        $ref: '#/components/schemas/BatchStatus'
+      example: succeeded
+    BatchId:
+      name: batch_id
+      in: path
+      description: 导入批次 ID。
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+      example: 42
+    IssueType:
+      name: type
+      in: query
+      description: 筛选问题类型。
+      schema:
+        $ref: '#/components/schemas/IssueType'
+      example: unmapped
+    IssueFormat:
+      name: format
+      in: query
+      description: JSON 分页。TSV 下载本批次全部符合筛选的问题。
+      schema:
+        type: string
+        enum: [json, tsv]
+        default: json
+      example: json
+    TargetType:
+      name: target_type
+      in: query
+      description: 备注对象种类。
+      required: true
+      schema:
+        $ref: '#/components/schemas/TargetType'
+      example: protein
+    TargetId:
+      name: target_id
+      in: query
+      description: 与 target_type 对应的内部 gene_id、protein_id 或 annotation_id。
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+      example: 11
+    NoteId:
+      name: id
+      in: path
+      description: 备注 ID。
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+      example: 5
+  responses:
+    BadRequest:
+      description: 请求或查询参数格式有误。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: bad_request
+              message: Invalid request.
+              details: {}
+    Unauthorized:
+      description: 需要有效的 Bearer 令牌。
+      headers:
+        WWW-Authenticate:
+          schema: {type: string}
+          example: Bearer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: unauthorized
+              message: Authentication required.
+              details: {}
+    Forbidden:
+      description: 调用者没有该角色、所有权或读取权限。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: forbidden
+              message: Insufficient permission.
+              details: {}
+    NotFound:
+      description: 指定资源不存在。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: not_found
+              message: Resource not found.
+              details: {}
+    Conflict:
+      description: 用户名或同一所有者下的集合名称已经存在。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: conflict
+              message: Name already exists.
+              details: {}
+    Unprocessable:
+      description: 请求体不符合 schema，或参数组合无效。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: unprocessable_entity
+              message: Invalid field value.
+              details: {}
+    InternalError:
+      description: 未预期的服务错误。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: internal_server_error
+              message: Internal server error.
+              details: {}
+    Unavailable:
+      description: 数据库暂不可用。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: service_unavailable
+              message: Database connection unavailable.
+              details: {}
+    VersionConflict:
+      description: 提交的 version 已过期。details.current_version 和 details.current 返回这次冲突时数据库中的版本与完整备注。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/NoteConflict'
+          example:
+            error:
+              code: version_conflict
+              message: The note was updated by another maintainer.
+              details:
+                current_version: 3
+                current:
+                  note_id: 5
+                  target_type: protein
+                  target_id: 11
+                  body: 已复核 BRCA1 证据来源。
+                  version: 3
+                  author_id: 9
+                  updated_by: 9
+                  updated_at: '2026-12-08T02:30:00Z'
+  schemas:
+    Id: {type: integer, format: int64, minimum: 1}
+    Count: {type: integer, minimum: 0}
+    StableId:
+      type: string
+      pattern: ^HGNC:[0-9]+$
+      example: HGNC:1100
+    Accession: {type: string, minLength: 1, example: P38398}
+    GoId:
+      type: string
+      pattern: ^GO:[0-9]{7}$
+      example: GO:0006281
+    Aspect:
+      type: string
+      enum: [P, F, C]
+    EvidenceCategory:
+      type: string
+      enum:
+        - experimental
+        - high_throughput
+        - phylogenetic
+        - computational
+        - author
+        - curator
+        - electronic
+    MatchType:
+      type: string
+      enum:
+        - symbol
+        - previous_symbol
+        - synonym
+        - hgnc_id
+        - ncbi_gene_id
+        - ensembl_gene_id
+        - accession
+    Source:
+      type: string
+      enum: [uniprot, go_gaf, go_ontology, gene_list]
+    BatchStatus:
+      type: string
+      enum: [running, succeeded, failed, retired]
+    IssueType:
+      type: string
+      enum: [unmapped, duplicate, rejected]
+    TargetType:
+      type: string
+      enum: [gene, protein, annotation]
+    Role:
+      type: string
+      enum: [researcher, maintainer]
+    PageInfo:
+      type: object
+      description: total 为当前筛选条件下、分页前的记录数。超出末页时 items 为空。
+      required: [page, page_size, total]
+      properties:
+        page: {type: integer, minimum: 1}
+        page_size: {type: integer, minimum: 1, maximum: 100}
+        total:
+          $ref: '#/components/schemas/Count'
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code:
+              type: string
+              description: 供程序判断的 snake_case 错误码。
+            message: {type: string}
+            details:
+              type: object
+              additionalProperties: true
+              description: 补充字段，普通错误为空对象。
+    Credentials:
+      type: object
+      required: [username, password]
+      properties:
+        username: {type: string, minLength: 1}
+        password: {type: string, minLength: 1, format: password}
+      additionalProperties: false
+    User:
+      type: object
+      required: [user_id, username, role]
+      properties:
+        user_id:
+          $ref: '#/components/schemas/Id'
+        username: {type: string}
+        role:
+          $ref: '#/components/schemas/Role'
+    RegisteredResearcher:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          required: [role]
+          properties:
+            role:
+              type: string
+              enum: [researcher]
+    LoginResult:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+          description: 在后续请求的 Authorization 头中作为 Bearer 令牌使用。
+        user:
+          $ref: '#/components/schemas/User'
+    GeneBrief:
+      type: object
+      required: [gene_id, stable_id, symbol]
+      properties:
+        gene_id:
+          $ref: '#/components/schemas/Id'
+        stable_id:
+          $ref: '#/components/schemas/StableId'
+        symbol: {type: string}
+    GeneCandidate:
+      allOf:
+        - $ref: '#/components/schemas/GeneBrief'
+        - type: object
+          required: [full_name, matched_term, match_type, n_proteins]
+          properties:
+            full_name:
+              type: [string, 'null']
+            matched_term: {type: string}
+            match_type:
+              $ref: '#/components/schemas/MatchType'
+            n_proteins:
+              $ref: '#/components/schemas/Count'
+    GeneSearchPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items, ambiguous]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/GeneCandidate'
+            ambiguous:
+              type: boolean
+              description: 同一次检索命中多个不同基因时为 true，按完整结果计算。
+    Alias:
+      type: object
+      required: [alias, alias_type, source]
+      properties:
+        alias: {type: string}
+        alias_type:
+          type: string
+          enum: [symbol, previous_symbol, synonym, hgnc_id, ncbi_gene_id, ensembl_gene_id]
+        source: {type: string}
+    LinkedProtein:
+      type: object
+      required: [accession, reviewed, protein_name, mapping_sources]
+      properties:
+        accession:
+          $ref: '#/components/schemas/Accession'
+        reviewed: {type: boolean}
+        protein_name: {type: string}
+        mapping_sources:
+          type: array
+          items:
+            type: string
+            enum: [uniprot_gene_name, hgnc_xref, ncbigene_xref, ensembl_xref]
+    SetReference:
+      type: object
+      required: [set_id, name]
+      properties:
+        set_id:
+          $ref: '#/components/schemas/Id'
+        name: {type: string}
+    GeneDetail:
+      allOf:
+        - $ref: '#/components/schemas/GeneBrief'
+        - type: object
+          required: [id_namespace, full_name, taxon_id, aliases, proteins, gene_sets]
+          properties:
+            id_namespace:
+              type: string
+              enum: [HGNC]
+            full_name:
+              type: [string, 'null']
+            taxon_id:
+              $ref: '#/components/schemas/Id'
+            aliases:
+              type: array
+              items:
+                $ref: '#/components/schemas/Alias'
+            proteins:
+              type: array
+              items:
+                $ref: '#/components/schemas/LinkedProtein'
+            gene_sets:
+              type: array
+              items:
+                $ref: '#/components/schemas/SetReference'
+              description: 当前用户拥有且包含该基因的集合，匿名时为空。
+    ProteinCounts:
+      type: object
+      description: 有效直接正向注释的记录数、去重术语数、分 aspect 条数及实验证据条数。
+      required: [n_annotations, n_go_terms, n_p, n_f, n_c, n_experimental]
+      properties:
+        n_annotations:
+          $ref: '#/components/schemas/Count'
+        n_go_terms:
+          $ref: '#/components/schemas/Count'
+        n_p:
+          $ref: '#/components/schemas/Count'
+        n_f:
+          $ref: '#/components/schemas/Count'
+        n_c:
+          $ref: '#/components/schemas/Count'
+        n_experimental:
+          $ref: '#/components/schemas/Count'
+    ProteinDetail:
+      type: object
+      required:
+        - protein_id
+        - accession
+        - entry_name
+        - protein_name
+        - reviewed
+        - seq_length
+        - taxon_id
+        - entry_version
+        - genes
+        - summary
+      properties:
+        protein_id:
+          $ref: '#/components/schemas/Id'
+        accession:
+          $ref: '#/components/schemas/Accession'
+        entry_name: {type: string}
+        protein_name: {type: string}
+        reviewed: {type: boolean}
+        seq_length: {type: integer, minimum: 1}
+        taxon_id:
+          $ref: '#/components/schemas/Id'
+        entry_version:
+          type: [integer, 'null']
+        genes:
+          type: array
+          items:
+            $ref: '#/components/schemas/GeneBrief'
+        summary:
+          $ref: '#/components/schemas/ProteinCounts'
+    Annotation:
+      type: object
+      required:
+        - annotation_id
+        - go_id
+        - go_name
+        - aspect
+        - relation
+        - is_not
+        - evidence_code
+        - evidence_category
+        - reference
+        - with_from
+        - assigned_by
+        - annotation_date
+        - source_version
+        - batch_id
+      properties:
+        annotation_id:
+          $ref: '#/components/schemas/Id'
+        go_id:
+          $ref: '#/components/schemas/GoId'
+        go_name: {type: string}
+        aspect:
+          $ref: '#/components/schemas/Aspect'
+        relation: {type: string}
+        is_not: {type: boolean}
+        evidence_code: {type: string}
+        evidence_category:
+          $ref: '#/components/schemas/EvidenceCategory'
+        reference: {type: string}
+        with_from:
+          type: [string, 'null']
+        assigned_by: {type: string}
+        annotation_date: {type: string, format: date}
+        source_version: {type: string}
+        batch_id:
+          $ref: '#/components/schemas/Id'
+    AnnotationPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Annotation'
+    GoTerm:
+      type: object
+      required: [go_id, name, aspect, n_proteins]
+      properties:
+        go_id:
+          $ref: '#/components/schemas/GoId'
+        name: {type: string}
+        aspect:
+          $ref: '#/components/schemas/Aspect'
+        n_proteins:
+          $ref: '#/components/schemas/Count'
+    GoTermPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/GoTerm'
+    ProteinMatch:
+      type: object
+      required: [accession, protein_name, genes, evidence_per_term]
+      properties:
+        accession:
+          $ref: '#/components/schemas/Accession'
+        protein_name: {type: string}
+        genes:
+          type: array
+          items:
+            $ref: '#/components/schemas/GeneBrief'
+        evidence_per_term:
+          type: object
+          propertyNames:
+            pattern: ^GO:[0-9]{7}$
+          additionalProperties:
+            type: array
+            minItems: 1
+            uniqueItems: true
+            items: {type: string}
+          description: 按请求的 GO ID 分组，每个值是该术语符合筛选的去重证据代码。
+    ProteinMatchPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProteinMatch'
+    AnnotationGroup:
+      type: object
+      required: [group, n_proteins, n_annotations]
+      properties:
+        group: {type: string}
+        n_proteins:
+          $ref: '#/components/schemas/Count'
+        n_annotations:
+          $ref: '#/components/schemas/Count'
+    AnnotationStats:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnnotationGroup'
+    SetName: {type: string, minLength: 1, maxLength: 100}
+    CreateGeneSet:
+      type: object
+      required: [name]
+      properties:
+        name:
+          $ref: '#/components/schemas/SetName'
+        description:
+          type: [string, 'null']
+        is_public: {type: boolean, default: false}
+      additionalProperties: false
+    UpdateGeneSet:
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/SetName'
+        description:
+          type: [string, 'null']
+        is_public: {type: boolean}
+      additionalProperties: false
+      minProperties: 1
+    GeneSet:
+      type: object
+      required:
+        - set_id
+        - owner_id
+        - name
+        - description
+        - is_public
+        - created_at
+        - updated_at
+        - n_members
+      properties:
+        set_id:
+          $ref: '#/components/schemas/Id'
+        owner_id:
+          $ref: '#/components/schemas/Id'
+        name:
+          $ref: '#/components/schemas/SetName'
+        description:
+          type: [string, 'null']
+        is_public: {type: boolean}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        n_members:
+          $ref: '#/components/schemas/Count'
+    GeneSetPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/GeneSet'
+    SetMember:
+      allOf:
+        - $ref: '#/components/schemas/GeneBrief'
+        - type: object
+          required: [added_at]
+          properties:
+            added_at: {type: string, format: date-time}
+    GeneSetDetail:
+      allOf:
+        - $ref: '#/components/schemas/GeneSet'
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [members]
+          properties:
+            members:
+              type: array
+              items:
+                $ref: '#/components/schemas/SetMember'
+      description: page、page_size 和 total 描述 members 成员页。集合自身按 ID 单条返回。
+    BatchAddRequest:
+      type: object
+      required: [identifiers]
+      properties:
+        identifiers:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: {type: string, minLength: 1}
+        on_ambiguous:
+          type: string
+          enum: [skip, all]
+          default: skip
+      additionalProperties: false
+    AmbiguousInput:
+      type: object
+      required: [input, candidates]
+      properties:
+        input: {type: string}
+        candidates:
+          type: array
+          minItems: 2
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/GeneBrief'
+    BatchAddResult:
+      type: object
+      description: added 和 already_present 按解析后的不同 gene_id 计数。unmapped 和 ambiguous 按输入顺序报告。选 all 时歧义仍回报，同时纳入全部候选。
+      required: [added, already_present, unmapped, ambiguous]
+      properties:
+        added:
+          $ref: '#/components/schemas/Count'
+        already_present:
+          $ref: '#/components/schemas/Count'
+        unmapped:
+          type: array
+          items: {type: string}
+        ambiguous:
+          type: array
+          items:
+            $ref: '#/components/schemas/AmbiguousInput'
+    CompareCounts:
+      type: object
+      required: [a, b, intersection, union, a_only, b_only]
+      properties:
+        a:
+          $ref: '#/components/schemas/Count'
+        b:
+          $ref: '#/components/schemas/Count'
+        intersection:
+          $ref: '#/components/schemas/Count'
+        union:
+          $ref: '#/components/schemas/Count'
+        a_only:
+          $ref: '#/components/schemas/Count'
+        b_only:
+          $ref: '#/components/schemas/Count'
+    ComparePage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items, counts]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/GeneBrief'
+            counts:
+              $ref: '#/components/schemas/CompareCounts'
+    ImportBatch:
+      type: object
+      required:
+        - batch_id
+        - source
+        - source_url
+        - source_version
+        - accessed_at
+        - file_name
+        - sha256
+        - snapshot_id
+        - status
+        - n_read
+        - n_inserted
+        - n_unchanged
+        - n_duplicate
+        - n_rejected
+        - n_unmapped
+        - n_retired
+        - error_message
+        - started_by
+        - started_at
+        - finished_at
+      properties:
+        batch_id:
+          $ref: '#/components/schemas/Id'
+        source:
+          $ref: '#/components/schemas/Source'
+        source_url: {type: string, format: uri}
+        source_version: {type: string}
+        accessed_at: {type: string, format: date-time}
+        file_name: {type: string}
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        snapshot_id: {type: string}
+        status:
+          $ref: '#/components/schemas/BatchStatus'
+        n_read:
+          $ref: '#/components/schemas/Count'
+        n_inserted:
+          $ref: '#/components/schemas/Count'
+        n_unchanged:
+          $ref: '#/components/schemas/Count'
+        n_duplicate:
+          $ref: '#/components/schemas/Count'
+        n_rejected:
+          $ref: '#/components/schemas/Count'
+        n_unmapped:
+          $ref: '#/components/schemas/Count'
+        n_retired:
+          $ref: '#/components/schemas/Count'
+        error_message:
+          type: [string, 'null']
+        started_by:
+          type: [string, 'null']
+        started_at: {type: string, format: date-time}
+        finished_at:
+          type: [string, 'null']
+          format: date-time
+    ImportPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/ImportBatch'
+    ImportIssue:
+      type: object
+      required: [line_no, source_id, issue_type, reason]
+      properties:
+        line_no:
+          type: [integer, 'null']
+          minimum: 1
+        source_id:
+          type: [string, 'null']
+        issue_type:
+          $ref: '#/components/schemas/IssueType'
+        reason: {type: string}
+    IssuePage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/ImportIssue'
+    CreateNote:
+      type: object
+      required: [target_type, target_id, body]
+      properties:
+        target_type:
+          $ref: '#/components/schemas/TargetType'
+        target_id:
+          $ref: '#/components/schemas/Id'
+        body: {type: string, minLength: 1}
+      additionalProperties: false
+    UpdateNote:
+      type: object
+      required: [body, version]
+      properties:
+        body: {type: string, minLength: 1}
+        version: {type: integer, minimum: 1}
+      additionalProperties: false
+    Note:
+      type: object
+      required:
+        - note_id
+        - target_type
+        - target_id
+        - body
+        - version
+        - author_id
+        - updated_by
+        - updated_at
+      properties:
+        note_id:
+          $ref: '#/components/schemas/Id'
+        target_type:
+          $ref: '#/components/schemas/TargetType'
+        target_id:
+          $ref: '#/components/schemas/Id'
+        body: {type: string}
+        version: {type: integer, minimum: 1}
+        author_id:
+          $ref: '#/components/schemas/Id'
+        updated_by:
+          $ref: '#/components/schemas/Id'
+        updated_at: {type: string, format: date-time}
+    NotePage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Note'
+    NoteConflict:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          required: [error]
+          properties:
+            error:
+              type: object
+              required: [code, details]
+              properties:
+                code:
+                  type: string
+                  enum: [version_conflict]
+                details:
+                  type: object
+                  required: [current_version, current]
+                  properties:
+                    current_version: {type: integer, minimum: 1}
+                    current:
+                      $ref: '#/components/schemas/Note'
+    HealthAvailable:
+      type: object
+      required: [status, db]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        db:
+          type: string
+          enum: [ok]
+    HealthUnavailable:
+      type: object
+      required: [status, db]
+      properties:
+        status:
+          type: string
+          enum: [error]
+        db:
+          type: string
+          enum: [unavailable]
+    SourceVersion:
+      type: object
+      required: [source, source_version, snapshot_id, batch_id]
+      properties:
+        source:
+          $ref: '#/components/schemas/Source'
+        source_version: {type: string}
+        snapshot_id: {type: string}
+        batch_id:
+          $ref: '#/components/schemas/Id'
+    Meta:
+      type: array
+      items:
+        $ref: '#/components/schemas/SourceVersion'
+      description: 每个来源一项，按 source 排序。没有成功批次或尚无批次表时返回 []。

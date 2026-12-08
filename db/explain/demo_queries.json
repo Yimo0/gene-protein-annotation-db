@@ -1,0 +1,166 @@
+{
+  "q1_BRCA1": [
+    {
+      "gene_id": 15,
+      "stable_id": "HGNC:1100",
+      "symbol": "BRCA1",
+      "full_name": null,
+      "matched_term": "BRCA1",
+      "match_type": "symbol",
+      "n_proteins": 1
+    }
+  ],
+  "q1_SLX1": [
+    {
+      "gene_id": 158,
+      "stable_id": "HGNC:20922",
+      "symbol": "SLX1A",
+      "full_name": null,
+      "matched_term": "SLX1",
+      "match_type": "synonym",
+      "n_proteins": 1
+    },
+    {
+      "gene_id": 260,
+      "stable_id": "HGNC:28748",
+      "symbol": "SLX1B",
+      "full_name": null,
+      "matched_term": "SLX1",
+      "match_type": "synonym",
+      "n_proteins": 1
+    }
+  ],
+  "q2_include_not_False": {
+    "count": 331,
+    "example": [
+      {
+        "annotation_id": 14147,
+        "go_id": "GO:0000151",
+        "go_name": "ubiquitin ligase complex",
+        "aspect": "C",
+        "relation": "part_of",
+        "is_not": false,
+        "evidence_code": "NAS",
+        "evidence_category": "author",
+        "reference": "PMID:14976165",
+        "with_from": null,
+        "assigned_by": "UniProt",
+        "annotation_date": "2005-06-03",
+        "extension": null,
+        "isoform_form_id": "UniProtKB:P38398",
+        "source_version": "2026-08-05",
+        "batch_id": 3
+      }
+    ]
+  },
+  "q2_include_not_True": {
+    "count": 331,
+    "example": [
+      {
+        "annotation_id": 14147,
+        "go_id": "GO:0000151",
+        "go_name": "ubiquitin ligase complex",
+        "aspect": "C",
+        "relation": "part_of",
+        "is_not": false,
+        "evidence_code": "NAS",
+        "evidence_category": "author",
+        "reference": "PMID:14976165",
+        "with_from": null,
+        "assigned_by": "UniProt",
+        "annotation_date": "2005-06-03",
+        "extension": null,
+        "isoform_form_id": "UniProtKB:P38398",
+        "source_version": "2026-08-05",
+        "batch_id": 3
+      }
+    ]
+  },
+  "q3": {
+    "count": 201,
+    "first_five": [
+      "A4GXA9",
+      "A8MT69",
+      "O00255",
+      "O14757",
+      "O14818"
+    ],
+    "includes_BRCA1": true
+  },
+  "q3_intersect": {
+    "count": 201,
+    "first_five": [
+      "A4GXA9",
+      "A8MT69",
+      "O00255",
+      "O14757",
+      "O14818"
+    ],
+    "includes_BRCA1": true
+  },
+  "q4": [
+    {
+      "counts": {
+        "a": 2,
+        "b": 2,
+        "union": 3,
+        "a_only": 1,
+        "b_only": 1,
+        "intersection": 1
+      },
+      "items": [
+        {
+          "symbol": "BRCA2",
+          "gene_id": 16,
+          "stable_id": "HGNC:1101"
+        }
+      ]
+    }
+  ],
+  "q5": [
+    {
+      "group": "C",
+      "n_proteins": 437,
+      "n_annotations": 14340
+    },
+    {
+      "group": "F",
+      "n_proteins": 437,
+      "n_annotations": 18018
+    },
+    {
+      "group": "P",
+      "n_proteins": 439,
+      "n_annotations": 8243
+    }
+  ],
+  "q6": [
+    {
+      "batch_id": 3,
+      "source": "go_gaf",
+      "source_url": "https://release.geneontology.org/2026-08-05/annotations/gaf/HUMAN-uniprot.gaf.gz",
+      "source_version": "2026-08-05",
+      "accessed_at": "2026-12-08 15:17:50+08:00",
+      "file_name": "goa_subset.gaf.gz",
+      "sha256": "d3a5665355223df221be4c9ebaff525892e7e701c9b776fe270b35c33d85814f",
+      "snapshot_id": "2026-12-08",
+      "status": "succeeded",
+      "n_read": 40667,
+      "n_inserted": 40667,
+      "n_unchanged": 0,
+      "n_duplicate": 0,
+      "n_rejected": 0,
+      "n_unmapped": 0,
+      "n_retired": 0,
+      "error_message": null,
+      "started_by": "gpdb-etl",
+      "started_at": "2026-12-08 16:00:09.396463+08:00",
+      "finished_at": "2026-12-08 16:00:11.396050+08:00",
+      "issue_unmapped": 0,
+      "issue_duplicate": 0,
+      "issue_rejected": 0,
+      "unmapped_ids": [],
+      "issues": []
+    }
+  ]
+}

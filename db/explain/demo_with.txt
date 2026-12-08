@@ -1,0 +1,824 @@
+database=gpdb_demo postgres=16.16 mode=with
+target_indexes=gene_alias_norm_idx,gene_alias_norm_prefix_idx,annotation_positive_go_protein_idx,annotation_active_protein_idx,gene_protein_protein_idx
+shared_buffers=128MB
+work_mem=4MB
+random_page_cost=4
+seq_page_cost=1
+max_parallel_workers_per_gather=2
+jit=on
+enable_seqscan=on
+enable_indexscan=on
+enable_bitmapscan=on
+
+q1 parameters={"match": "exact", "q": "SLX1"} rows=2 result_sha256=aa3cfb9eada92f84863d7e82543543431520f7937103f8834662db7f02d69fa2
+
+q1 run=1
+Sort  (cost=310.30..310.33 rows=10 width=164) (actual time=0.231..0.232 rows=2 loops=1)
+  Sort Key: b.exact_hit DESC, b.priority, g.symbol COLLATE "C", g.gene_id
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=58
+  ->  Hash Join  (cost=89.16..310.14 rows=10 width=164) (actual time=0.205..0.229 rows=2 loops=1)
+        Hash Cond: (g.gene_id = b.gene_id)
+        Buffers: shared hit=58
+        ->  Seq Scan on gene g  (cost=0.00..10.40 rows=440 width=55) (actual time=0.003..0.014 rows=440 loops=1)
+              Buffers: shared hit=6
+        ->  Hash  (cost=89.03..89.03 rows=10 width=77) (actual time=0.183..0.184 rows=2 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+              Buffers: shared hit=35
+              ->  Subquery Scan on b  (cost=88.88..89.03 rows=10 width=77) (actual time=0.181..0.183 rows=2 loops=1)
+                    Buffers: shared hit=35
+                    ->  Unique  (cost=88.88..88.93 rows=10 width=145) (actual time=0.181..0.182 rows=2 loops=1)
+                          Buffers: shared hit=35
+                          ->  Sort  (cost=88.88..88.91 rows=10 width=145) (actual time=0.181..0.182 rows=2 loops=1)
+                                Sort Key: s.gene_id, ((s.term_norm = 'SLX1'::text)) DESC, (CASE s.match_type WHEN 'symbol'::text THEN 1 WHEN 'hgnc_id'::text THEN 2 WHEN 'ncbi_gene_id'::text THEN 3 WHEN 'ensembl_gene_id'::text THEN 4 WHEN 'accession'::text THEN 5 WHEN 'previous_symbol'::text THEN 6 ELSE 7 END), (length(s.matched_term)), s.matched_term COLLATE "C"
+                                Sort Method: quicksort  Memory: 25kB
+                                Buffers: shared hit=35
+                                ->  Subquery Scan on s  (cost=88.32..88.72 rows=10 width=145) (actual time=0.178..0.179 rows=2 loops=1)
+                                      Buffers: shared hit=35
+                                      ->  HashAggregate  (cost=88.32..88.42 rows=10 width=104) (actual time=0.177..0.178 rows=2 loops=1)
+                                            Group Key: (upper(g_1.symbol)), ('symbol'::text), g_1.gene_id, g_1.symbol
+                                            Batches: 1  Memory Usage: 24kB
+                                            Buffers: shared hit=35
+                                            ->  Append  (cost=0.00..88.22 rows=10 width=104) (actual time=0.106..0.176 rows=2 loops=1)
+                                                  Buffers: shared hit=35
+                                                  ->  Seq Scan on gene g_1  (cost=0.00..12.61 rows=2 width=77) (actual time=0.041..0.041 rows=0 loops=1)
+                                                        Filter: (is_active AND (upper(symbol) = 'SLX1'::text))
+                                                        Rows Removed by Filter: 440
+                                                        Buffers: shared hit=6
+                                                  ->  Seq Scan on gene g_2  (cost=0.00..12.62 rows=2 width=82) (actual time=0.039..0.039 rows=0 loops=1)
+                                                        Filter: (is_active AND (upper(stable_id) = 'SLX1'::text))
+                                                        Rows Removed by Filter: 440
+                                                        Buffers: shared hit=6
+                                                  ->  Hash Join  (cost=10.71..23.33 rows=2 width=34) (actual time=0.025..0.049 rows=2 loops=1)
+                                                        Hash Cond: (g_3.gene_id = a.gene_id)
+                                                        Buffers: shared hit=10
+                                                        ->  Seq Scan on gene g_3  (cost=0.00..10.40 rows=440 width=8) (actual time=0.001..0.024 rows=440 loops=1)
+                                                              Filter: is_active
+                                                              Buffers: shared hit=6
+                                                        ->  Hash  (cost=10.69..10.69 rows=2 width=34) (actual time=0.010..0.010 rows=2 loops=1)
+                                                              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                              Buffers: shared hit=4
+                                                              ->  Bitmap Heap Scan on gene_alias a  (cost=4.30..10.69 rows=2 width=34) (actual time=0.007..0.008 rows=2 loops=1)
+                                                                    Recheck Cond: (alias_norm = 'SLX1'::text)
+                                                                    Heap Blocks: exact=2
+                                                                    Buffers: shared hit=4
+                                                                    ->  Bitmap Index Scan on gene_alias_norm_prefix_idx  (cost=0.00..4.29 rows=2 width=0) (actual time=0.006..0.006 rows=2 loops=1)
+                                                                          Index Cond: (alias_norm = 'SLX1'::text)
+                                                                          Buffers: shared hit=2
+                                                  ->  Nested Loop  (cost=4.56..39.61 rows=4 width=79) (actual time=0.047..0.047 rows=0 loops=1)
+                                                        Buffers: shared hit=13
+                                                        ->  Nested Loop  (cost=4.29..38.26 rows=4 width=15) (actual time=0.047..0.047 rows=0 loops=1)
+                                                              Buffers: shared hit=13
+                                                              ->  Seq Scan on protein p  (cost=0.00..19.59 rows=2 width=15) (actual time=0.047..0.047 rows=0 loops=1)
+                                                                    Filter: (is_active AND (upper(accession) = 'SLX1'::text))
+                                                                    Rows Removed by Filter: 439
+                                                                    Buffers: shared hit=13
+                                                              ->  Bitmap Heap Scan on gene_protein gp  (cost=4.29..9.32 rows=2 width=16) (never executed)
+                                                                    Recheck Cond: (protein_id = p.protein_id)
+                                                                    ->  Bitmap Index Scan on gene_protein_protein_idx  (cost=0.00..4.29 rows=2 width=0) (never executed)
+                                                                          Index Cond: (protein_id = p.protein_id)
+                                                        ->  Index Scan using gene_pkey on gene g_4  (cost=0.27..0.34 rows=1 width=8) (never executed)
+                                                              Index Cond: (gene_id = gp.gene_id)
+                                                              Filter: is_active
+        SubPlan 1
+          ->  Aggregate  (cost=20.93..20.94 rows=1 width=8) (actual time=0.006..0.006 rows=1 loops=2)
+                Buffers: shared hit=17
+                ->  Nested Loop  (cost=0.55..20.93 rows=2 width=8) (actual time=0.003..0.005 rows=2 loops=2)
+                      Buffers: shared hit=17
+                      ->  Index Only Scan using gene_protein_pkey on gene_protein gp_1  (cost=0.28..4.31 rows=2 width=8) (actual time=0.002..0.002 rows=2 loops=2)
+                            Index Cond: (gene_id = g.gene_id)
+                            Heap Fetches: 0
+                            Buffers: shared hit=5
+                      ->  Index Scan using protein_pkey on protein p_1  (cost=0.27..8.29 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=4)
+                            Index Cond: (protein_id = gp_1.protein_id)
+                            Filter: is_active
+                            Buffers: shared hit=12
+Planning:
+  Buffers: shared hit=48
+Planning Time: 0.493 ms
+Execution Time: 0.298 ms
+
+q1 run=2
+Sort  (cost=310.30..310.33 rows=10 width=164) (actual time=0.266..0.268 rows=2 loops=1)
+  Sort Key: b.exact_hit DESC, b.priority, g.symbol COLLATE "C", g.gene_id
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=58
+  ->  Hash Join  (cost=89.16..310.14 rows=10 width=164) (actual time=0.239..0.264 rows=2 loops=1)
+        Hash Cond: (g.gene_id = b.gene_id)
+        Buffers: shared hit=58
+        ->  Seq Scan on gene g  (cost=0.00..10.40 rows=440 width=55) (actual time=0.003..0.016 rows=440 loops=1)
+              Buffers: shared hit=6
+        ->  Hash  (cost=89.03..89.03 rows=10 width=77) (actual time=0.214..0.215 rows=2 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+              Buffers: shared hit=35
+              ->  Subquery Scan on b  (cost=88.88..89.03 rows=10 width=77) (actual time=0.210..0.212 rows=2 loops=1)
+                    Buffers: shared hit=35
+                    ->  Unique  (cost=88.88..88.93 rows=10 width=145) (actual time=0.210..0.212 rows=2 loops=1)
+                          Buffers: shared hit=35
+                          ->  Sort  (cost=88.88..88.91 rows=10 width=145) (actual time=0.210..0.211 rows=2 loops=1)
+                                Sort Key: s.gene_id, ((s.term_norm = 'SLX1'::text)) DESC, (CASE s.match_type WHEN 'symbol'::text THEN 1 WHEN 'hgnc_id'::text THEN 2 WHEN 'ncbi_gene_id'::text THEN 3 WHEN 'ensembl_gene_id'::text THEN 4 WHEN 'accession'::text THEN 5 WHEN 'previous_symbol'::text THEN 6 ELSE 7 END), (length(s.matched_term)), s.matched_term COLLATE "C"
+                                Sort Method: quicksort  Memory: 25kB
+                                Buffers: shared hit=35
+                                ->  Subquery Scan on s  (cost=88.32..88.72 rows=10 width=145) (actual time=0.206..0.208 rows=2 loops=1)
+                                      Buffers: shared hit=35
+                                      ->  HashAggregate  (cost=88.32..88.42 rows=10 width=104) (actual time=0.205..0.206 rows=2 loops=1)
+                                            Group Key: (upper(g_1.symbol)), ('symbol'::text), g_1.gene_id, g_1.symbol
+                                            Batches: 1  Memory Usage: 24kB
+                                            Buffers: shared hit=35
+                                            ->  Append  (cost=0.00..88.22 rows=10 width=104) (actual time=0.131..0.205 rows=2 loops=1)
+                                                  Buffers: shared hit=35
+                                                  ->  Seq Scan on gene g_1  (cost=0.00..12.61 rows=2 width=77) (actual time=0.041..0.041 rows=0 loops=1)
+                                                        Filter: (is_active AND (upper(symbol) = 'SLX1'::text))
+                                                        Rows Removed by Filter: 440
+                                                        Buffers: shared hit=6
+                                                  ->  Seq Scan on gene g_2  (cost=0.00..12.62 rows=2 width=82) (actual time=0.052..0.052 rows=0 loops=1)
+                                                        Filter: (is_active AND (upper(stable_id) = 'SLX1'::text))
+                                                        Rows Removed by Filter: 440
+                                                        Buffers: shared hit=6
+                                                  ->  Hash Join  (cost=10.71..23.33 rows=2 width=34) (actual time=0.038..0.062 rows=2 loops=1)
+                                                        Hash Cond: (g_3.gene_id = a.gene_id)
+                                                        Buffers: shared hit=10
+                                                        ->  Seq Scan on gene g_3  (cost=0.00..10.40 rows=440 width=8) (actual time=0.002..0.024 rows=440 loops=1)
+                                                              Filter: is_active
+                                                              Buffers: shared hit=6
+                                                        ->  Hash  (cost=10.69..10.69 rows=2 width=34) (actual time=0.021..0.021 rows=2 loops=1)
+                                                              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                              Buffers: shared hit=4
+                                                              ->  Bitmap Heap Scan on gene_alias a  (cost=4.30..10.69 rows=2 width=34) (actual time=0.018..0.019 rows=2 loops=1)
+                                                                    Recheck Cond: (alias_norm = 'SLX1'::text)
+                                                                    Heap Blocks: exact=2
+                                                                    Buffers: shared hit=4
+                                                                    ->  Bitmap Index Scan on gene_alias_norm_prefix_idx  (cost=0.00..4.29 rows=2 width=0) (actual time=0.017..0.017 rows=2 loops=1)
+                                                                          Index Cond: (alias_norm = 'SLX1'::text)
+                                                                          Buffers: shared hit=2
+                                                  ->  Nested Loop  (cost=4.56..39.61 rows=4 width=79) (actual time=0.049..0.049 rows=0 loops=1)
+                                                        Buffers: shared hit=13
+                                                        ->  Nested Loop  (cost=4.29..38.26 rows=4 width=15) (actual time=0.049..0.049 rows=0 loops=1)
+                                                              Buffers: shared hit=13
+                                                              ->  Seq Scan on protein p  (cost=0.00..19.59 rows=2 width=15) (actual time=0.049..0.049 rows=0 loops=1)
+                                                                    Filter: (is_active AND (upper(accession) = 'SLX1'::text))
+                                                                    Rows Removed by Filter: 439
+                                                                    Buffers: shared hit=13
+                                                              ->  Bitmap Heap Scan on gene_protein gp  (cost=4.29..9.32 rows=2 width=16) (never executed)
+                                                                    Recheck Cond: (protein_id = p.protein_id)
+                                                                    ->  Bitmap Index Scan on gene_protein_protein_idx  (cost=0.00..4.29 rows=2 width=0) (never executed)
+                                                                          Index Cond: (protein_id = p.protein_id)
+                                                        ->  Index Scan using gene_pkey on gene g_4  (cost=0.27..0.34 rows=1 width=8) (never executed)
+                                                              Index Cond: (gene_id = gp.gene_id)
+                                                              Filter: is_active
+        SubPlan 1
+          ->  Aggregate  (cost=20.93..20.94 rows=1 width=8) (actual time=0.007..0.007 rows=1 loops=2)
+                Buffers: shared hit=17
+                ->  Nested Loop  (cost=0.55..20.93 rows=2 width=8) (actual time=0.004..0.006 rows=2 loops=2)
+                      Buffers: shared hit=17
+                      ->  Index Only Scan using gene_protein_pkey on gene_protein gp_1  (cost=0.28..4.31 rows=2 width=8) (actual time=0.002..0.002 rows=2 loops=2)
+                            Index Cond: (gene_id = g.gene_id)
+                            Heap Fetches: 0
+                            Buffers: shared hit=5
+                      ->  Index Scan using protein_pkey on protein p_1  (cost=0.27..8.29 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=4)
+                            Index Cond: (protein_id = gp_1.protein_id)
+                            Filter: is_active
+                            Buffers: shared hit=12
+Planning:
+  Buffers: shared hit=48
+Planning Time: 0.461 ms
+Execution Time: 0.338 ms
+
+q1 run=3
+Sort  (cost=310.30..310.33 rows=10 width=164) (actual time=0.247..0.249 rows=2 loops=1)
+  Sort Key: b.exact_hit DESC, b.priority, g.symbol COLLATE "C", g.gene_id
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=58
+  ->  Hash Join  (cost=89.16..310.14 rows=10 width=164) (actual time=0.221..0.245 rows=2 loops=1)
+        Hash Cond: (g.gene_id = b.gene_id)
+        Buffers: shared hit=58
+        ->  Seq Scan on gene g  (cost=0.00..10.40 rows=440 width=55) (actual time=0.004..0.016 rows=440 loops=1)
+              Buffers: shared hit=6
+        ->  Hash  (cost=89.03..89.03 rows=10 width=77) (actual time=0.197..0.198 rows=2 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+              Buffers: shared hit=35
+              ->  Subquery Scan on b  (cost=88.88..89.03 rows=10 width=77) (actual time=0.195..0.197 rows=2 loops=1)
+                    Buffers: shared hit=35
+                    ->  Unique  (cost=88.88..88.93 rows=10 width=145) (actual time=0.195..0.196 rows=2 loops=1)
+                          Buffers: shared hit=35
+                          ->  Sort  (cost=88.88..88.91 rows=10 width=145) (actual time=0.194..0.195 rows=2 loops=1)
+                                Sort Key: s.gene_id, ((s.term_norm = 'SLX1'::text)) DESC, (CASE s.match_type WHEN 'symbol'::text THEN 1 WHEN 'hgnc_id'::text THEN 2 WHEN 'ncbi_gene_id'::text THEN 3 WHEN 'ensembl_gene_id'::text THEN 4 WHEN 'accession'::text THEN 5 WHEN 'previous_symbol'::text THEN 6 ELSE 7 END), (length(s.matched_term)), s.matched_term COLLATE "C"
+                                Sort Method: quicksort  Memory: 25kB
+                                Buffers: shared hit=35
+                                ->  Subquery Scan on s  (cost=88.32..88.72 rows=10 width=145) (actual time=0.191..0.193 rows=2 loops=1)
+                                      Buffers: shared hit=35
+                                      ->  HashAggregate  (cost=88.32..88.42 rows=10 width=104) (actual time=0.191..0.192 rows=2 loops=1)
+                                            Group Key: (upper(g_1.symbol)), ('symbol'::text), g_1.gene_id, g_1.symbol
+                                            Batches: 1  Memory Usage: 24kB
+                                            Buffers: shared hit=35
+                                            ->  Append  (cost=0.00..88.22 rows=10 width=104) (actual time=0.114..0.190 rows=2 loops=1)
+                                                  Buffers: shared hit=35
+                                                  ->  Seq Scan on gene g_1  (cost=0.00..12.61 rows=2 width=77) (actual time=0.044..0.044 rows=0 loops=1)
+                                                        Filter: (is_active AND (upper(symbol) = 'SLX1'::text))
+                                                        Rows Removed by Filter: 440
+                                                        Buffers: shared hit=6
+                                                  ->  Seq Scan on gene g_2  (cost=0.00..12.62 rows=2 width=82) (actual time=0.043..0.044 rows=0 loops=1)
+                                                        Filter: (is_active AND (upper(stable_id) = 'SLX1'::text))
+                                                        Rows Removed by Filter: 440
+                                                        Buffers: shared hit=6
+                                                  ->  Hash Join  (cost=10.71..23.33 rows=2 width=34) (actual time=0.026..0.050 rows=2 loops=1)
+                                                        Hash Cond: (g_3.gene_id = a.gene_id)
+                                                        Buffers: shared hit=10
+                                                        ->  Seq Scan on gene g_3  (cost=0.00..10.40 rows=440 width=8) (actual time=0.002..0.025 rows=440 loops=1)
+                                                              Filter: is_active
+                                                              Buffers: shared hit=6
+                                                        ->  Hash  (cost=10.69..10.69 rows=2 width=34) (actual time=0.009..0.009 rows=2 loops=1)
+                                                              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                              Buffers: shared hit=4
+                                                              ->  Bitmap Heap Scan on gene_alias a  (cost=4.30..10.69 rows=2 width=34) (actual time=0.007..0.007 rows=2 loops=1)
+                                                                    Recheck Cond: (alias_norm = 'SLX1'::text)
+                                                                    Heap Blocks: exact=2
+                                                                    Buffers: shared hit=4
+                                                                    ->  Bitmap Index Scan on gene_alias_norm_prefix_idx  (cost=0.00..4.29 rows=2 width=0) (actual time=0.005..0.005 rows=2 loops=1)
+                                                                          Index Cond: (alias_norm = 'SLX1'::text)
+                                                                          Buffers: shared hit=2
+                                                  ->  Nested Loop  (cost=4.56..39.61 rows=4 width=79) (actual time=0.050..0.051 rows=0 loops=1)
+                                                        Buffers: shared hit=13
+                                                        ->  Nested Loop  (cost=4.29..38.26 rows=4 width=15) (actual time=0.050..0.050 rows=0 loops=1)
+                                                              Buffers: shared hit=13
+                                                              ->  Seq Scan on protein p  (cost=0.00..19.59 rows=2 width=15) (actual time=0.050..0.050 rows=0 loops=1)
+                                                                    Filter: (is_active AND (upper(accession) = 'SLX1'::text))
+                                                                    Rows Removed by Filter: 439
+                                                                    Buffers: shared hit=13
+                                                              ->  Bitmap Heap Scan on gene_protein gp  (cost=4.29..9.32 rows=2 width=16) (never executed)
+                                                                    Recheck Cond: (protein_id = p.protein_id)
+                                                                    ->  Bitmap Index Scan on gene_protein_protein_idx  (cost=0.00..4.29 rows=2 width=0) (never executed)
+                                                                          Index Cond: (protein_id = p.protein_id)
+                                                        ->  Index Scan using gene_pkey on gene g_4  (cost=0.27..0.34 rows=1 width=8) (never executed)
+                                                              Index Cond: (gene_id = gp.gene_id)
+                                                              Filter: is_active
+        SubPlan 1
+          ->  Aggregate  (cost=20.93..20.94 rows=1 width=8) (actual time=0.006..0.006 rows=1 loops=2)
+                Buffers: shared hit=17
+                ->  Nested Loop  (cost=0.55..20.93 rows=2 width=8) (actual time=0.004..0.005 rows=2 loops=2)
+                      Buffers: shared hit=17
+                      ->  Index Only Scan using gene_protein_pkey on gene_protein gp_1  (cost=0.28..4.31 rows=2 width=8) (actual time=0.002..0.002 rows=2 loops=2)
+                            Index Cond: (gene_id = g.gene_id)
+                            Heap Fetches: 0
+                            Buffers: shared hit=5
+                      ->  Index Scan using protein_pkey on protein p_1  (cost=0.27..8.29 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=4)
+                            Index Cond: (protein_id = gp_1.protein_id)
+                            Filter: is_active
+                            Buffers: shared hit=12
+Planning:
+  Buffers: shared hit=48
+Planning Time: 0.481 ms
+Execution Time: 0.333 ms
+
+q3 parameters={"evidence_category": null, "go_a": "GO:0006281", "go_b": "GO:0005634"} rows=201 result_sha256=fe5c1d9fec8e1502066f0a3b5410d79881269184ad357b062c570fa8eb3863bf
+
+q3 run=1
+Sort  (cost=1825.57..1825.60 rows=12 width=245) (actual time=11.714..11.722 rows=201 loops=1)
+  Sort Key: p.accession COLLATE "C"
+  Sort Method: quicksort  Memory: 95kB
+  Buffers: shared hit=2402
+  CTE eligible
+    ->  Hash Join  (cost=52.28..1303.79 rows=2337 width=22) (actual time=0.136..0.828 rows=2345 loops=1)
+          Hash Cond: (a.evidence_code = e_2.code)
+          Buffers: shared hit=579
+          ->  Bitmap Heap Scan on annotation a  (cost=50.70..1295.07 rows=2337 width=22) (actual time=0.127..0.540 rows=2345 loops=1)
+                Recheck Cond: ((go_id = ANY ('{GO:0006281,GO:0005634}'::text[])) AND is_active AND (NOT is_not))
+                Heap Blocks: exact=567
+                Buffers: shared hit=578
+                ->  Bitmap Index Scan on annotation_positive_go_protein_idx  (cost=0.00..50.11 rows=2337 width=0) (actual time=0.088..0.088 rows=2345 loops=1)
+                      Index Cond: (go_id = ANY ('{GO:0006281,GO:0005634}'::text[]))
+                      Buffers: shared hit=11
+          ->  Hash  (cost=1.26..1.26 rows=26 width=3) (actual time=0.007..0.008 rows=26 loops=1)
+                Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                Buffers: shared hit=1
+                ->  Seq Scan on evidence_code e_2  (cost=0.00..1.26 rows=26 width=3) (actual time=0.003..0.004 rows=26 loops=1)
+                      Buffers: shared hit=1
+  ->  Hash Join  (cost=251.51..521.56 rows=12 width=245) (actual time=2.670..11.655 rows=201 loops=1)
+        Hash Cond: (p.protein_id = e.protein_id)
+        Buffers: shared hit=2402
+        ->  Seq Scan on protein p  (cost=0.00..17.39 rows=439 width=157) (actual time=0.003..0.044 rows=439 loops=1)
+              Filter: is_active
+              Buffers: shared hit=13
+        ->  Hash  (cost=251.36..251.36 rows=12 width=40) (actual time=2.607..2.609 rows=201 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 33kB
+              Buffers: shared hit=579
+              ->  Subquery Scan on e  (cost=250.76..251.36 rows=12 width=40) (actual time=2.075..2.594 rows=201 loops=1)
+                    Buffers: shared hit=579
+                    ->  GroupAggregate  (cost=250.76..251.24 rows=12 width=40) (actual time=2.075..2.586 rows=201 loops=1)
+                          Group Key: e_1.protein_id
+                          Buffers: shared hit=579
+                          ->  GroupAggregate  (cost=250.76..251.03 rows=12 width=72) (actual time=2.067..2.304 rows=402 loops=1)
+                                Group Key: e_1.protein_id, e_1.go_id
+                                Buffers: shared hit=579
+                                ->  Sort  (cost=250.76..250.79 rows=12 width=72) (actual time=2.065..2.095 rows=1356 loops=1)
+                                      Sort Key: e_1.protein_id, e_1.go_id, e_1.evidence_code
+                                      Sort Method: quicksort  Memory: 112kB
+                                      Buffers: shared hit=579
+                                      ->  Hash Join  (cost=197.54..250.55 rows=12 width=72) (actual time=1.625..1.856 rows=1356 loops=1)
+                                            Hash Cond: (e_1.protein_id = eligible.protein_id)
+                                            Buffers: shared hit=579
+                                            ->  CTE Scan on eligible e_1  (cost=0.00..46.74 rows=2337 width=72) (actual time=0.138..0.208 rows=2345 loops=1)
+                                                  Buffers: shared hit=13
+                                            ->  Hash  (cost=197.53..197.53 rows=1 width=8) (actual time=1.486..1.486 rows=201 loops=1)
+                                                  Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                                  Buffers: shared hit=566
+                                                  ->  GroupAggregate  (cost=177.50..197.53 rows=1 width=8) (actual time=1.249..1.477 rows=201 loops=1)
+                                                        Group Key: eligible.protein_id
+                                                        Filter: (count(DISTINCT eligible.go_id) = 2)
+                                                        Rows Removed by Filter: 219
+                                                        Buffers: shared hit=566
+                                                        ->  Sort  (cost=177.50..183.34 rows=2337 width=40) (actual time=1.246..1.294 rows=2345 loops=1)
+                                                              Sort Key: eligible.protein_id, eligible.go_id
+                                                              Sort Method: quicksort  Memory: 206kB
+                                                              Buffers: shared hit=566
+                                                              ->  CTE Scan on eligible  (cost=0.00..46.74 rows=2337 width=40) (actual time=0.000..0.981 rows=2345 loops=1)
+                                                                    Buffers: shared hit=566
+        SubPlan 2
+          ->  Aggregate  (cost=20.95..20.96 rows=1 width=32) (actual time=0.044..0.044 rows=1 loops=201)
+                Buffers: shared hit=1810
+                ->  Sort  (cost=20.93..20.94 rows=2 width=23) (actual time=0.042..0.042 rows=1 loops=201)
+                      Sort Key: g.symbol COLLATE "C", g.gene_id
+                      Sort Method: quicksort  Memory: 25kB
+                      Buffers: shared hit=1810
+                      ->  Hash Semi Join  (cost=9.34..20.92 rows=2 width=23) (actual time=0.024..0.040 rows=1 loops=201)
+                            Hash Cond: (g.gene_id = gp.gene_id)
+                            Buffers: shared hit=1810
+                            ->  Seq Scan on gene g  (cost=0.00..10.40 rows=440 width=23) (actual time=0.000..0.024 rows=440 loops=201)
+                                  Filter: is_active
+                                  Buffers: shared hit=1206
+                            ->  Hash  (cost=9.32..9.32 rows=2 width=8) (actual time=0.002..0.002 rows=2 loops=201)
+                                  Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                  Buffers: shared hit=604
+                                  ->  Bitmap Heap Scan on gene_protein gp  (cost=4.29..9.32 rows=2 width=8) (actual time=0.001..0.001 rows=2 loops=201)
+                                        Recheck Cond: (protein_id = p.protein_id)
+                                        Heap Blocks: exact=202
+                                        Buffers: shared hit=604
+                                        ->  Bitmap Index Scan on gene_protein_protein_idx  (cost=0.00..4.29 rows=2 width=0) (actual time=0.001..0.001 rows=2 loops=201)
+                                              Index Cond: (protein_id = p.protein_id)
+                                              Buffers: shared hit=402
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.317 ms
+Execution Time: 11.850 ms
+
+q3 run=2
+Sort  (cost=1825.57..1825.60 rows=12 width=245) (actual time=11.603..11.611 rows=201 loops=1)
+  Sort Key: p.accession COLLATE "C"
+  Sort Method: quicksort  Memory: 95kB
+  Buffers: shared hit=2402
+  CTE eligible
+    ->  Hash Join  (cost=52.28..1303.79 rows=2337 width=22) (actual time=0.130..0.890 rows=2345 loops=1)
+          Hash Cond: (a.evidence_code = e_2.code)
+          Buffers: shared hit=579
+          ->  Bitmap Heap Scan on annotation a  (cost=50.70..1295.07 rows=2337 width=22) (actual time=0.121..0.496 rows=2345 loops=1)
+                Recheck Cond: ((go_id = ANY ('{GO:0006281,GO:0005634}'::text[])) AND is_active AND (NOT is_not))
+                Heap Blocks: exact=567
+                Buffers: shared hit=578
+                ->  Bitmap Index Scan on annotation_positive_go_protein_idx  (cost=0.00..50.11 rows=2337 width=0) (actual time=0.083..0.083 rows=2345 loops=1)
+                      Index Cond: (go_id = ANY ('{GO:0006281,GO:0005634}'::text[]))
+                      Buffers: shared hit=11
+          ->  Hash  (cost=1.26..1.26 rows=26 width=3) (actual time=0.007..0.007 rows=26 loops=1)
+                Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                Buffers: shared hit=1
+                ->  Seq Scan on evidence_code e_2  (cost=0.00..1.26 rows=26 width=3) (actual time=0.002..0.004 rows=26 loops=1)
+                      Buffers: shared hit=1
+  ->  Hash Join  (cost=251.51..521.56 rows=12 width=245) (actual time=3.076..11.546 rows=201 loops=1)
+        Hash Cond: (p.protein_id = e.protein_id)
+        Buffers: shared hit=2402
+        ->  Seq Scan on protein p  (cost=0.00..17.39 rows=439 width=157) (actual time=0.003..0.041 rows=439 loops=1)
+              Filter: is_active
+              Buffers: shared hit=13
+        ->  Hash  (cost=251.36..251.36 rows=12 width=40) (actual time=2.998..3.000 rows=201 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 33kB
+              Buffers: shared hit=579
+              ->  Subquery Scan on e  (cost=250.76..251.36 rows=12 width=40) (actual time=2.382..2.972 rows=201 loops=1)
+                    Buffers: shared hit=579
+                    ->  GroupAggregate  (cost=250.76..251.24 rows=12 width=40) (actual time=2.381..2.960 rows=201 loops=1)
+                          Group Key: e_1.protein_id
+                          Buffers: shared hit=579
+                          ->  GroupAggregate  (cost=250.76..251.03 rows=12 width=72) (actual time=2.373..2.634 rows=402 loops=1)
+                                Group Key: e_1.protein_id, e_1.go_id
+                                Buffers: shared hit=579
+                                ->  Sort  (cost=250.76..250.79 rows=12 width=72) (actual time=2.370..2.402 rows=1356 loops=1)
+                                      Sort Key: e_1.protein_id, e_1.go_id, e_1.evidence_code
+                                      Sort Method: quicksort  Memory: 112kB
+                                      Buffers: shared hit=579
+                                      ->  Hash Join  (cost=197.54..250.55 rows=12 width=72) (actual time=1.701..1.932 rows=1356 loops=1)
+                                            Hash Cond: (e_1.protein_id = eligible.protein_id)
+                                            Buffers: shared hit=579
+                                            ->  CTE Scan on eligible e_1  (cost=0.00..46.74 rows=2337 width=72) (actual time=0.131..0.199 rows=2345 loops=1)
+                                                  Buffers: shared hit=13
+                                            ->  Hash  (cost=197.53..197.53 rows=1 width=8) (actual time=1.568..1.569 rows=201 loops=1)
+                                                  Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                                  Buffers: shared hit=566
+                                                  ->  GroupAggregate  (cost=177.50..197.53 rows=1 width=8) (actual time=1.328..1.559 rows=201 loops=1)
+                                                        Group Key: eligible.protein_id
+                                                        Filter: (count(DISTINCT eligible.go_id) = 2)
+                                                        Rows Removed by Filter: 219
+                                                        Buffers: shared hit=566
+                                                        ->  Sort  (cost=177.50..183.34 rows=2337 width=40) (actual time=1.324..1.370 rows=2345 loops=1)
+                                                              Sort Key: eligible.protein_id, eligible.go_id
+                                                              Sort Method: quicksort  Memory: 206kB
+                                                              Buffers: shared hit=566
+                                                              ->  CTE Scan on eligible  (cost=0.00..46.74 rows=2337 width=40) (actual time=0.000..1.069 rows=2345 loops=1)
+                                                                    Buffers: shared hit=566
+        SubPlan 2
+          ->  Aggregate  (cost=20.95..20.96 rows=1 width=32) (actual time=0.042..0.042 rows=1 loops=201)
+                Buffers: shared hit=1810
+                ->  Sort  (cost=20.93..20.94 rows=2 width=23) (actual time=0.040..0.040 rows=1 loops=201)
+                      Sort Key: g.symbol COLLATE "C", g.gene_id
+                      Sort Method: quicksort  Memory: 25kB
+                      Buffers: shared hit=1810
+                      ->  Hash Semi Join  (cost=9.34..20.92 rows=2 width=23) (actual time=0.023..0.038 rows=1 loops=201)
+                            Hash Cond: (g.gene_id = gp.gene_id)
+                            Buffers: shared hit=1810
+                            ->  Seq Scan on gene g  (cost=0.00..10.40 rows=440 width=23) (actual time=0.000..0.022 rows=440 loops=201)
+                                  Filter: is_active
+                                  Buffers: shared hit=1206
+                            ->  Hash  (cost=9.32..9.32 rows=2 width=8) (actual time=0.002..0.002 rows=2 loops=201)
+                                  Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                  Buffers: shared hit=604
+                                  ->  Bitmap Heap Scan on gene_protein gp  (cost=4.29..9.32 rows=2 width=8) (actual time=0.001..0.001 rows=2 loops=201)
+                                        Recheck Cond: (protein_id = p.protein_id)
+                                        Heap Blocks: exact=202
+                                        Buffers: shared hit=604
+                                        ->  Bitmap Index Scan on gene_protein_protein_idx  (cost=0.00..4.29 rows=2 width=0) (actual time=0.000..0.000 rows=2 loops=201)
+                                              Index Cond: (protein_id = p.protein_id)
+                                              Buffers: shared hit=402
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.288 ms
+Execution Time: 11.726 ms
+
+q3 run=3
+Sort  (cost=1825.57..1825.60 rows=12 width=245) (actual time=11.332..11.345 rows=201 loops=1)
+  Sort Key: p.accession COLLATE "C"
+  Sort Method: quicksort  Memory: 95kB
+  Buffers: shared hit=2402
+  CTE eligible
+    ->  Hash Join  (cost=52.28..1303.79 rows=2337 width=22) (actual time=0.128..0.728 rows=2345 loops=1)
+          Hash Cond: (a.evidence_code = e_2.code)
+          Buffers: shared hit=579
+          ->  Bitmap Heap Scan on annotation a  (cost=50.70..1295.07 rows=2337 width=22) (actual time=0.121..0.449 rows=2345 loops=1)
+                Recheck Cond: ((go_id = ANY ('{GO:0006281,GO:0005634}'::text[])) AND is_active AND (NOT is_not))
+                Heap Blocks: exact=567
+                Buffers: shared hit=578
+                ->  Bitmap Index Scan on annotation_positive_go_protein_idx  (cost=0.00..50.11 rows=2337 width=0) (actual time=0.084..0.084 rows=2345 loops=1)
+                      Index Cond: (go_id = ANY ('{GO:0006281,GO:0005634}'::text[]))
+                      Buffers: shared hit=11
+          ->  Hash  (cost=1.26..1.26 rows=26 width=3) (actual time=0.006..0.008 rows=26 loops=1)
+                Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                Buffers: shared hit=1
+                ->  Seq Scan on evidence_code e_2  (cost=0.00..1.26 rows=26 width=3) (actual time=0.002..0.003 rows=26 loops=1)
+                      Buffers: shared hit=1
+  ->  Hash Join  (cost=251.51..521.56 rows=12 width=245) (actual time=2.669..11.280 rows=201 loops=1)
+        Hash Cond: (p.protein_id = e.protein_id)
+        Buffers: shared hit=2402
+        ->  Seq Scan on protein p  (cost=0.00..17.39 rows=439 width=157) (actual time=0.003..0.044 rows=439 loops=1)
+              Filter: is_active
+              Buffers: shared hit=13
+        ->  Hash  (cost=251.36..251.36 rows=12 width=40) (actual time=2.607..2.611 rows=201 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 33kB
+              Buffers: shared hit=579
+              ->  Subquery Scan on e  (cost=250.76..251.36 rows=12 width=40) (actual time=2.024..2.590 rows=201 loops=1)
+                    Buffers: shared hit=579
+                    ->  GroupAggregate  (cost=250.76..251.24 rows=12 width=40) (actual time=2.024..2.582 rows=201 loops=1)
+                          Group Key: e_1.protein_id
+                          Buffers: shared hit=579
+                          ->  GroupAggregate  (cost=250.76..251.03 rows=12 width=72) (actual time=2.016..2.270 rows=402 loops=1)
+                                Group Key: e_1.protein_id, e_1.go_id
+                                Buffers: shared hit=579
+                                ->  Sort  (cost=250.76..250.79 rows=12 width=72) (actual time=2.014..2.047 rows=1356 loops=1)
+                                      Sort Key: e_1.protein_id, e_1.go_id, e_1.evidence_code
+                                      Sort Method: quicksort  Memory: 112kB
+                                      Buffers: shared hit=579
+                                      ->  Hash Join  (cost=197.54..250.55 rows=12 width=72) (actual time=1.515..1.772 rows=1356 loops=1)
+                                            Hash Cond: (e_1.protein_id = eligible.protein_id)
+                                            Buffers: shared hit=579
+                                            ->  CTE Scan on eligible e_1  (cost=0.00..46.74 rows=2337 width=72) (actual time=0.130..0.207 rows=2345 loops=1)
+                                                  Buffers: shared hit=13
+                                            ->  Hash  (cost=197.53..197.53 rows=1 width=8) (actual time=1.384..1.386 rows=201 loops=1)
+                                                  Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                                  Buffers: shared hit=566
+                                                  ->  GroupAggregate  (cost=177.50..197.53 rows=1 width=8) (actual time=1.147..1.376 rows=201 loops=1)
+                                                        Group Key: eligible.protein_id
+                                                        Filter: (count(DISTINCT eligible.go_id) = 2)
+                                                        Rows Removed by Filter: 219
+                                                        Buffers: shared hit=566
+                                                        ->  Sort  (cost=177.50..183.34 rows=2337 width=40) (actual time=1.144..1.192 rows=2345 loops=1)
+                                                              Sort Key: eligible.protein_id, eligible.go_id
+                                                              Sort Method: quicksort  Memory: 206kB
+                                                              Buffers: shared hit=566
+                                                              ->  CTE Scan on eligible  (cost=0.00..46.74 rows=2337 width=40) (actual time=0.000..0.897 rows=2345 loops=1)
+                                                                    Buffers: shared hit=566
+        SubPlan 2
+          ->  Aggregate  (cost=20.95..20.96 rows=1 width=32) (actual time=0.042..0.042 rows=1 loops=201)
+                Buffers: shared hit=1810
+                ->  Sort  (cost=20.93..20.94 rows=2 width=23) (actual time=0.040..0.040 rows=1 loops=201)
+                      Sort Key: g.symbol COLLATE "C", g.gene_id
+                      Sort Method: quicksort  Memory: 25kB
+                      Buffers: shared hit=1810
+                      ->  Hash Semi Join  (cost=9.34..20.92 rows=2 width=23) (actual time=0.023..0.038 rows=1 loops=201)
+                            Hash Cond: (g.gene_id = gp.gene_id)
+                            Buffers: shared hit=1810
+                            ->  Seq Scan on gene g  (cost=0.00..10.40 rows=440 width=23) (actual time=0.000..0.022 rows=440 loops=201)
+                                  Filter: is_active
+                                  Buffers: shared hit=1206
+                            ->  Hash  (cost=9.32..9.32 rows=2 width=8) (actual time=0.002..0.002 rows=2 loops=201)
+                                  Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                  Buffers: shared hit=604
+                                  ->  Bitmap Heap Scan on gene_protein gp  (cost=4.29..9.32 rows=2 width=8) (actual time=0.001..0.001 rows=2 loops=201)
+                                        Recheck Cond: (protein_id = p.protein_id)
+                                        Heap Blocks: exact=202
+                                        Buffers: shared hit=604
+                                        ->  Bitmap Index Scan on gene_protein_protein_idx  (cost=0.00..4.29 rows=2 width=0) (actual time=0.000..0.000 rows=2 loops=201)
+                                              Index Cond: (protein_id = p.protein_id)
+                                              Buffers: shared hit=402
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.254 ms
+Execution Time: 11.491 ms
+
+q3_intersect parameters={"evidence_category": null, "go_a": "GO:0006281", "go_b": "GO:0005634"} rows=201 result_sha256=fe5c1d9fec8e1502066f0a3b5410d79881269184ad357b062c570fa8eb3863bf
+
+q3_intersect run=1
+Sort  (cost=4433.91..4434.26 rows=140 width=245) (actual time=11.288..11.295 rows=201 loops=1)
+  Sort Key: p.accession COLLATE "C"
+  Sort Method: quicksort  Memory: 95kB
+  Buffers: shared hit=2402
+  CTE eligible
+    ->  Hash Join  (cost=52.28..1303.79 rows=2337 width=22) (actual time=0.123..0.721 rows=2345 loops=1)
+          Hash Cond: (a.evidence_code = e_2.code)
+          Buffers: shared hit=579
+          ->  Bitmap Heap Scan on annotation a  (cost=50.70..1295.07 rows=2337 width=22) (actual time=0.115..0.446 rows=2345 loops=1)
+                Recheck Cond: ((go_id = ANY ('{GO:0006281,GO:0005634}'::text[])) AND is_active AND (NOT is_not))
+                Heap Blocks: exact=567
+                Buffers: shared hit=578
+                ->  Bitmap Index Scan on annotation_positive_go_protein_idx  (cost=0.00..50.11 rows=2337 width=0) (actual time=0.079..0.079 rows=2345 loops=1)
+                      Index Cond: (go_id = ANY ('{GO:0006281,GO:0005634}'::text[]))
+                      Buffers: shared hit=11
+          ->  Hash  (cost=1.26..1.26 rows=26 width=3) (actual time=0.006..0.006 rows=26 loops=1)
+                Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                Buffers: shared hit=1
+                ->  Seq Scan on evidence_code e_2  (cost=0.00..1.26 rows=26 width=3) (actual time=0.002..0.003 rows=26 loops=1)
+                      Buffers: shared hit=1
+  ->  Hash Join  (cost=172.48..3125.12 rows=140 width=245) (actual time=2.666..11.238 rows=201 loops=1)
+        Hash Cond: (p.protein_id = e.protein_id)
+        Buffers: shared hit=2402
+        ->  Seq Scan on protein p  (cost=0.00..17.39 rows=439 width=157) (actual time=0.004..0.046 rows=439 loops=1)
+              Filter: is_active
+              Buffers: shared hit=13
+        ->  Hash  (cost=170.73..170.73 rows=140 width=40) (actual time=2.592..2.594 rows=201 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 33kB
+              Buffers: shared hit=579
+              ->  Subquery Scan on e  (cost=163.73..170.73 rows=140 width=40) (actual time=1.989..2.571 rows=201 loops=1)
+                    Buffers: shared hit=579
+                    ->  GroupAggregate  (cost=163.73..169.33 rows=140 width=40) (actual time=1.988..2.560 rows=201 loops=1)
+                          Group Key: e_1.protein_id
+                          Buffers: shared hit=579
+                          ->  GroupAggregate  (cost=163.73..166.88 rows=140 width=72) (actual time=1.981..2.250 rows=402 loops=1)
+                                Group Key: e_1.protein_id, e_1.go_id
+                                Buffers: shared hit=579
+                                ->  Sort  (cost=163.73..164.08 rows=140 width=72) (actual time=1.975..2.012 rows=1356 loops=1)
+                                      Sort Key: e_1.protein_id, e_1.go_id, e_1.evidence_code
+                                      Sort Method: quicksort  Memory: 112kB
+                                      Buffers: shared hit=579
+                                      ->  Hash Join  (cost=105.73..158.74 rows=140 width=72) (actual time=1.475..1.706 rows=1356 loops=1)
+                                            Hash Cond: (e_1.protein_id = h.protein_id)
+                                            Buffers: shared hit=579
+                                            ->  CTE Scan on eligible e_1  (cost=0.00..46.74 rows=2337 width=72) (actual time=0.123..0.194 rows=2345 loops=1)
+                                                  Buffers: shared hit=13
+                                            ->  Hash  (cost=105.58..105.58 rows=12 width=8) (actual time=1.349..1.350 rows=201 loops=1)
+                                                  Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                                  Buffers: shared hit=566
+                                                  ->  Subquery Scan on h  (cost=0.00..105.58 rows=12 width=8) (actual time=1.327..1.339 rows=201 loops=1)
+                                                        Buffers: shared hit=566
+                                                        ->  HashSetOp Intersect  (cost=0.00..105.58 rows=12 width=12) (actual time=1.327..1.331 rows=201 loops=1)
+                                                              Buffers: shared hit=566
+                                                              ->  Append  (cost=0.00..105.52 rows=24 width=12) (actual time=0.004..1.198 rows=2345 loops=1)
+                                                                    Buffers: shared hit=566
+                                                                    ->  Subquery Scan on "*SELECT* 1"  (cost=0.00..52.70 rows=12 width=12) (actual time=0.003..0.907 rows=334 loops=1)
+                                                                          Buffers: shared hit=566
+                                                                          ->  CTE Scan on eligible  (cost=0.00..52.58 rows=12 width=8) (actual time=0.003..0.891 rows=334 loops=1)
+                                                                                Filter: (go_id = 'GO:0006281'::text)
+                                                                                Rows Removed by Filter: 2011
+                                                                                Buffers: shared hit=566
+                                                                    ->  Subquery Scan on "*SELECT* 2"  (cost=0.00..52.70 rows=12 width=12) (actual time=0.000..0.212 rows=2011 loops=1)
+                                                                          ->  CTE Scan on eligible eligible_1  (cost=0.00..52.58 rows=12 width=8) (actual time=0.000..0.134 rows=2011 loops=1)
+                                                                                Filter: (go_id = 'GO:0005634'::text)
+                                                                                Rows Removed by Filter: 334
+        SubPlan 2
+          ->  Aggregate  (cost=20.95..20.96 rows=1 width=32) (actual time=0.042..0.042 rows=1 loops=201)
+                Buffers: shared hit=1810
+                ->  Sort  (cost=20.93..20.94 rows=2 width=23) (actual time=0.040..0.040 rows=1 loops=201)
+                      Sort Key: g.symbol COLLATE "C", g.gene_id
+                      Sort Method: quicksort  Memory: 25kB
+                      Buffers: shared hit=1810
+                      ->  Hash Semi Join  (cost=9.34..20.92 rows=2 width=23) (actual time=0.023..0.039 rows=1 loops=201)
+                            Hash Cond: (g.gene_id = gp.gene_id)
+                            Buffers: shared hit=1810
+                            ->  Seq Scan on gene g  (cost=0.00..10.40 rows=440 width=23) (actual time=0.000..0.023 rows=440 loops=201)
+                                  Filter: is_active
+                                  Buffers: shared hit=1206
+                            ->  Hash  (cost=9.32..9.32 rows=2 width=8) (actual time=0.002..0.002 rows=2 loops=201)
+                                  Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                  Buffers: shared hit=604
+                                  ->  Bitmap Heap Scan on gene_protein gp  (cost=4.29..9.32 rows=2 width=8) (actual time=0.001..0.001 rows=2 loops=201)
+                                        Recheck Cond: (protein_id = p.protein_id)
+                                        Heap Blocks: exact=202
+                                        Buffers: shared hit=604
+                                        ->  Bitmap Index Scan on gene_protein_protein_idx  (cost=0.00..4.29 rows=2 width=0) (actual time=0.000..0.000 rows=2 loops=201)
+                                              Index Cond: (protein_id = p.protein_id)
+                                              Buffers: shared hit=402
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.274 ms
+Execution Time: 11.406 ms
+
+q3_intersect run=2
+Sort  (cost=4433.91..4434.26 rows=140 width=245) (actual time=11.429..11.437 rows=201 loops=1)
+  Sort Key: p.accession COLLATE "C"
+  Sort Method: quicksort  Memory: 95kB
+  Buffers: shared hit=2402
+  CTE eligible
+    ->  Hash Join  (cost=52.28..1303.79 rows=2337 width=22) (actual time=0.120..0.700 rows=2345 loops=1)
+          Hash Cond: (a.evidence_code = e_2.code)
+          Buffers: shared hit=579
+          ->  Bitmap Heap Scan on annotation a  (cost=50.70..1295.07 rows=2337 width=22) (actual time=0.113..0.427 rows=2345 loops=1)
+                Recheck Cond: ((go_id = ANY ('{GO:0006281,GO:0005634}'::text[])) AND is_active AND (NOT is_not))
+                Heap Blocks: exact=567
+                Buffers: shared hit=578
+                ->  Bitmap Index Scan on annotation_positive_go_protein_idx  (cost=0.00..50.11 rows=2337 width=0) (actual time=0.077..0.078 rows=2345 loops=1)
+                      Index Cond: (go_id = ANY ('{GO:0006281,GO:0005634}'::text[]))
+                      Buffers: shared hit=11
+          ->  Hash  (cost=1.26..1.26 rows=26 width=3) (actual time=0.006..0.006 rows=26 loops=1)
+                Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                Buffers: shared hit=1
+                ->  Seq Scan on evidence_code e_2  (cost=0.00..1.26 rows=26 width=3) (actual time=0.002..0.003 rows=26 loops=1)
+                      Buffers: shared hit=1
+  ->  Hash Join  (cost=172.48..3125.12 rows=140 width=245) (actual time=2.722..11.378 rows=201 loops=1)
+        Hash Cond: (p.protein_id = e.protein_id)
+        Buffers: shared hit=2402
+        ->  Seq Scan on protein p  (cost=0.00..17.39 rows=439 width=157) (actual time=0.004..0.058 rows=439 loops=1)
+              Filter: is_active
+              Buffers: shared hit=13
+        ->  Hash  (cost=170.73..170.73 rows=140 width=40) (actual time=2.649..2.651 rows=201 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 33kB
+              Buffers: shared hit=579
+              ->  Subquery Scan on e  (cost=163.73..170.73 rows=140 width=40) (actual time=2.076..2.629 rows=201 loops=1)
+                    Buffers: shared hit=579
+                    ->  GroupAggregate  (cost=163.73..169.33 rows=140 width=40) (actual time=2.076..2.619 rows=201 loops=1)
+                          Group Key: e_1.protein_id
+                          Buffers: shared hit=579
+                          ->  GroupAggregate  (cost=163.73..166.88 rows=140 width=72) (actual time=2.068..2.322 rows=402 loops=1)
+                                Group Key: e_1.protein_id, e_1.go_id
+                                Buffers: shared hit=579
+                                ->  Sort  (cost=163.73..164.08 rows=140 width=72) (actual time=2.062..2.097 rows=1356 loops=1)
+                                      Sort Key: e_1.protein_id, e_1.go_id, e_1.evidence_code
+                                      Sort Method: quicksort  Memory: 112kB
+                                      Buffers: shared hit=579
+                                      ->  Hash Join  (cost=105.73..158.74 rows=140 width=72) (actual time=1.463..1.728 rows=1356 loops=1)
+                                            Hash Cond: (e_1.protein_id = h.protein_id)
+                                            Buffers: shared hit=579
+                                            ->  CTE Scan on eligible e_1  (cost=0.00..46.74 rows=2337 width=72) (actual time=0.121..0.201 rows=2345 loops=1)
+                                                  Buffers: shared hit=13
+                                            ->  Hash  (cost=105.58..105.58 rows=12 width=8) (actual time=1.339..1.341 rows=201 loops=1)
+                                                  Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                                  Buffers: shared hit=566
+                                                  ->  Subquery Scan on h  (cost=0.00..105.58 rows=12 width=8) (actual time=1.316..1.330 rows=201 loops=1)
+                                                        Buffers: shared hit=566
+                                                        ->  HashSetOp Intersect  (cost=0.00..105.58 rows=12 width=12) (actual time=1.316..1.323 rows=201 loops=1)
+                                                              Buffers: shared hit=566
+                                                              ->  Append  (cost=0.00..105.52 rows=24 width=12) (actual time=0.004..1.183 rows=2345 loops=1)
+                                                                    Buffers: shared hit=566
+                                                                    ->  Subquery Scan on "*SELECT* 1"  (cost=0.00..52.70 rows=12 width=12) (actual time=0.004..0.897 rows=334 loops=1)
+                                                                          Buffers: shared hit=566
+                                                                          ->  CTE Scan on eligible  (cost=0.00..52.58 rows=12 width=8) (actual time=0.004..0.884 rows=334 loops=1)
+                                                                                Filter: (go_id = 'GO:0006281'::text)
+                                                                                Rows Removed by Filter: 2011
+                                                                                Buffers: shared hit=566
+                                                                    ->  Subquery Scan on "*SELECT* 2"  (cost=0.00..52.70 rows=12 width=12) (actual time=0.001..0.209 rows=2011 loops=1)
+                                                                          ->  CTE Scan on eligible eligible_1  (cost=0.00..52.58 rows=12 width=8) (actual time=0.000..0.128 rows=2011 loops=1)
+                                                                                Filter: (go_id = 'GO:0005634'::text)
+                                                                                Rows Removed by Filter: 334
+        SubPlan 2
+          ->  Aggregate  (cost=20.95..20.96 rows=1 width=32) (actual time=0.043..0.043 rows=1 loops=201)
+                Buffers: shared hit=1810
+                ->  Sort  (cost=20.93..20.94 rows=2 width=23) (actual time=0.041..0.041 rows=1 loops=201)
+                      Sort Key: g.symbol COLLATE "C", g.gene_id
+                      Sort Method: quicksort  Memory: 25kB
+                      Buffers: shared hit=1810
+                      ->  Hash Semi Join  (cost=9.34..20.92 rows=2 width=23) (actual time=0.023..0.039 rows=1 loops=201)
+                            Hash Cond: (g.gene_id = gp.gene_id)
+                            Buffers: shared hit=1810
+                            ->  Seq Scan on gene g  (cost=0.00..10.40 rows=440 width=23) (actual time=0.000..0.023 rows=440 loops=201)
+                                  Filter: is_active
+                                  Buffers: shared hit=1206
+                            ->  Hash  (cost=9.32..9.32 rows=2 width=8) (actual time=0.002..0.002 rows=2 loops=201)
+                                  Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                  Buffers: shared hit=604
+                                  ->  Bitmap Heap Scan on gene_protein gp  (cost=4.29..9.32 rows=2 width=8) (actual time=0.001..0.001 rows=2 loops=201)
+                                        Recheck Cond: (protein_id = p.protein_id)
+                                        Heap Blocks: exact=202
+                                        Buffers: shared hit=604
+                                        ->  Bitmap Index Scan on gene_protein_protein_idx  (cost=0.00..4.29 rows=2 width=0) (actual time=0.000..0.000 rows=2 loops=201)
+                                              Index Cond: (protein_id = p.protein_id)
+                                              Buffers: shared hit=402
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.266 ms
+Execution Time: 11.540 ms
+
+q3_intersect run=3
+Sort  (cost=4433.91..4434.26 rows=140 width=245) (actual time=11.337..11.345 rows=201 loops=1)
+  Sort Key: p.accession COLLATE "C"
+  Sort Method: quicksort  Memory: 95kB
+  Buffers: shared hit=2402
+  CTE eligible
+    ->  Hash Join  (cost=52.28..1303.79 rows=2337 width=22) (actual time=0.130..0.732 rows=2345 loops=1)
+          Hash Cond: (a.evidence_code = e_2.code)
+          Buffers: shared hit=579
+          ->  Bitmap Heap Scan on annotation a  (cost=50.70..1295.07 rows=2337 width=22) (actual time=0.121..0.431 rows=2345 loops=1)
+                Recheck Cond: ((go_id = ANY ('{GO:0006281,GO:0005634}'::text[])) AND is_active AND (NOT is_not))
+                Heap Blocks: exact=567
+                Buffers: shared hit=578
+                ->  Bitmap Index Scan on annotation_positive_go_protein_idx  (cost=0.00..50.11 rows=2337 width=0) (actual time=0.084..0.084 rows=2345 loops=1)
+                      Index Cond: (go_id = ANY ('{GO:0006281,GO:0005634}'::text[]))
+                      Buffers: shared hit=11
+          ->  Hash  (cost=1.26..1.26 rows=26 width=3) (actual time=0.006..0.007 rows=26 loops=1)
+                Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                Buffers: shared hit=1
+                ->  Seq Scan on evidence_code e_2  (cost=0.00..1.26 rows=26 width=3) (actual time=0.002..0.003 rows=26 loops=1)
+                      Buffers: shared hit=1
+  ->  Hash Join  (cost=172.48..3125.12 rows=140 width=245) (actual time=2.731..11.281 rows=201 loops=1)
+        Hash Cond: (p.protein_id = e.protein_id)
+        Buffers: shared hit=2402
+        ->  Seq Scan on protein p  (cost=0.00..17.39 rows=439 width=157) (actual time=0.004..0.043 rows=439 loops=1)
+              Filter: is_active
+              Buffers: shared hit=13
+        ->  Hash  (cost=170.73..170.73 rows=140 width=40) (actual time=2.657..2.659 rows=201 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 33kB
+              Buffers: shared hit=579
+              ->  Subquery Scan on e  (cost=163.73..170.73 rows=140 width=40) (actual time=2.085..2.638 rows=201 loops=1)
+                    Buffers: shared hit=579
+                    ->  GroupAggregate  (cost=163.73..169.33 rows=140 width=40) (actual time=2.085..2.630 rows=201 loops=1)
+                          Group Key: e_1.protein_id
+                          Buffers: shared hit=579
+                          ->  GroupAggregate  (cost=163.73..166.88 rows=140 width=72) (actual time=2.077..2.329 rows=402 loops=1)
+                                Group Key: e_1.protein_id, e_1.go_id
+                                Buffers: shared hit=579
+                                ->  Sort  (cost=163.73..164.08 rows=140 width=72) (actual time=2.073..2.104 rows=1356 loops=1)
+                                      Sort Key: e_1.protein_id, e_1.go_id, e_1.evidence_code
+                                      Sort Method: quicksort  Memory: 112kB
+                                      Buffers: shared hit=579
+                                      ->  Hash Join  (cost=105.73..158.74 rows=140 width=72) (actual time=1.584..1.834 rows=1356 loops=1)
+                                            Hash Cond: (e_1.protein_id = h.protein_id)
+                                            Buffers: shared hit=579
+                                            ->  CTE Scan on eligible e_1  (cost=0.00..46.74 rows=2337 width=72) (actual time=0.130..0.207 rows=2345 loops=1)
+                                                  Buffers: shared hit=13
+                                            ->  Hash  (cost=105.58..105.58 rows=12 width=8) (actual time=1.450..1.451 rows=201 loops=1)
+                                                  Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                                  Buffers: shared hit=566
+                                                  ->  Subquery Scan on h  (cost=0.00..105.58 rows=12 width=8) (actual time=1.422..1.437 rows=201 loops=1)
+                                                        Buffers: shared hit=566
+                                                        ->  HashSetOp Intersect  (cost=0.00..105.58 rows=12 width=12) (actual time=1.421..1.428 rows=201 loops=1)
+                                                              Buffers: shared hit=566
+                                                              ->  Append  (cost=0.00..105.52 rows=24 width=12) (actual time=0.004..1.278 rows=2345 loops=1)
+                                                                    Buffers: shared hit=566
+                                                                    ->  Subquery Scan on "*SELECT* 1"  (cost=0.00..52.70 rows=12 width=12) (actual time=0.004..0.945 rows=334 loops=1)
+                                                                          Buffers: shared hit=566
+                                                                          ->  CTE Scan on eligible  (cost=0.00..52.58 rows=12 width=8) (actual time=0.004..0.931 rows=334 loops=1)
+                                                                                Filter: (go_id = 'GO:0006281'::text)
+                                                                                Rows Removed by Filter: 2011
+                                                                                Buffers: shared hit=566
+                                                                    ->  Subquery Scan on "*SELECT* 2"  (cost=0.00..52.70 rows=12 width=12) (actual time=0.001..0.253 rows=2011 loops=1)
+                                                                          ->  CTE Scan on eligible eligible_1  (cost=0.00..52.58 rows=12 width=8) (actual time=0.001..0.158 rows=2011 loops=1)
+                                                                                Filter: (go_id = 'GO:0005634'::text)
+                                                                                Rows Removed by Filter: 334
+        SubPlan 2
+          ->  Aggregate  (cost=20.95..20.96 rows=1 width=32) (actual time=0.042..0.042 rows=1 loops=201)
+                Buffers: shared hit=1810
+                ->  Sort  (cost=20.93..20.94 rows=2 width=23) (actual time=0.040..0.040 rows=1 loops=201)
+                      Sort Key: g.symbol COLLATE "C", g.gene_id
+                      Sort Method: quicksort  Memory: 25kB
+                      Buffers: shared hit=1810
+                      ->  Hash Semi Join  (cost=9.34..20.92 rows=2 width=23) (actual time=0.023..0.039 rows=1 loops=201)
+                            Hash Cond: (g.gene_id = gp.gene_id)
+                            Buffers: shared hit=1810
+                            ->  Seq Scan on gene g  (cost=0.00..10.40 rows=440 width=23) (actual time=0.000..0.023 rows=440 loops=201)
+                                  Filter: is_active
+                                  Buffers: shared hit=1206
+                            ->  Hash  (cost=9.32..9.32 rows=2 width=8) (actual time=0.002..0.002 rows=2 loops=201)
+                                  Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                  Buffers: shared hit=604
+                                  ->  Bitmap Heap Scan on gene_protein gp  (cost=4.29..9.32 rows=2 width=8) (actual time=0.001..0.001 rows=2 loops=201)
+                                        Recheck Cond: (protein_id = p.protein_id)
+                                        Heap Blocks: exact=202
+                                        Buffers: shared hit=604
+                                        ->  Bitmap Index Scan on gene_protein_protein_idx  (cost=0.00..4.29 rows=2 width=0) (actual time=0.000..0.000 rows=2 loops=201)
+                                              Index Cond: (protein_id = p.protein_id)
+                                              Buffers: shared hit=402
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.287 ms
+Execution Time: 11.487 ms

@@ -1,0 +1,61 @@
+{
+  "columns": ["gene_id","stable_id","symbol","full_name","matched_term","match_type","n_proteins"],
+  "cases": [
+    {
+      "id": "ambiguous",
+      "params": {"q":"demo_repair","match":"exact"},
+      "rows": [
+        [1,"HGNC:1100","BRCA1","BRCA1 DNA repair associated","DEMO_REPAIR","synonym",1],
+        [2,"HGNC:1101","BRCA2","BRCA2 DNA repair associated","DEMO_REPAIR","synonym",1]
+      ]
+    },
+    {
+      "id": "prefix",
+      "params": {"q":"brca","match":"prefix"},
+      "rows": [
+        [1,"HGNC:1100","BRCA1","BRCA1 DNA repair associated","BRCA1","symbol",1],
+        [2,"HGNC:1101","BRCA2","BRCA2 DNA repair associated","BRCA2","symbol",1]
+      ]
+    },
+    {
+      "id": "two_proteins",
+      "params": {"q":"CDKN2A","match":"exact"},
+      "rows": [
+        [11,"HGNC:1787","CDKN2A","cyclin dependent kinase inhibitor 2A","CDKN2A","symbol",2]
+      ]
+    },
+    {
+      "id": "accession",
+      "params": {"q":"p38398","match":"exact"},
+      "rows": [
+        [1,"HGNC:1100","BRCA1","BRCA1 DNA repair associated","P38398","accession",1]
+      ]
+    },
+    {
+      "id": "hgnc",
+      "params": {"q":"hgnc:1100","match":"exact"},
+      "rows": [
+        [1,"HGNC:1100","BRCA1","BRCA1 DNA repair associated","HGNC:1100","hgnc_id",1]
+      ]
+    },
+    {
+      "id": "ncbi",
+      "params": {"q":"672","match":"exact"},
+      "rows": [
+        [1,"HGNC:1100","BRCA1","BRCA1 DNA repair associated","672","ncbi_gene_id",1]
+      ]
+    },
+    {
+      "id": "ensembl",
+      "params": {"q":"ENSG00000012048","match":"exact"},
+      "rows": [
+        [1,"HGNC:1100","BRCA1","BRCA1 DNA repair associated","ENSG00000012048","ensembl_gene_id",1]
+      ]
+    },
+    {
+      "id": "literal_wildcard",
+      "params": {"q":"%","match":"prefix"},
+      "rows": []
+    }
+  ]
+}

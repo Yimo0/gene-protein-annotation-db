@@ -1,0 +1,36 @@
+{
+  "columns": ["annotation_id","go_id","go_name","aspect","relation","is_not","evidence_code","evidence_category","reference","with_from","assigned_by","annotation_date","extension","isoform_form_id","source_version","batch_id"],
+  "cases": [
+    {
+      "id": "current_positive",
+      "params": {"accession":"P38398","aspect":null,"evidence_category":null,"evidence_code":null,"include_not":false},
+      "rows": [
+        [2,"GO:0005634","nucleus","C","located_in",false,"IDA","experimental","DOI:10.0000/gpdb-mini.2",null,"MiniFixture","2025-01-02",null,null,"gaf-2",5],
+        [1,"GO:0006281","DNA repair","P","involved_in",false,"IMP","experimental","DOI:10.0000/gpdb-mini.1",null,"MiniFixture","2025-01-02",null,null,"gaf-2",5],
+        [5,"GO:0006281","DNA repair","P","involved_in",false,"IEA","electronic","GO_REF:0000002","InterPro:IPR001357","MiniFixture","2025-01-02",null,null,"gaf-2",5]
+      ]
+    },
+    {
+      "id": "include_not",
+      "params": {"accession":"P38398","aspect":null,"evidence_category":null,"evidence_code":null,"include_not":true},
+      "rows": [
+        [6,"GO:0003677","DNA binding","F","enables",true,"IDA","experimental","DOI:10.0000/gpdb-mini.6",null,"MiniFixture","2025-01-02",null,"UniProtKB:P38398-2","gaf-2",5],
+        [2,"GO:0005634","nucleus","C","located_in",false,"IDA","experimental","DOI:10.0000/gpdb-mini.2",null,"MiniFixture","2025-01-02",null,null,"gaf-2",5],
+        [1,"GO:0006281","DNA repair","P","involved_in",false,"IMP","experimental","DOI:10.0000/gpdb-mini.1",null,"MiniFixture","2025-01-02",null,null,"gaf-2",5],
+        [5,"GO:0006281","DNA repair","P","involved_in",false,"IEA","electronic","GO_REF:0000002","InterPro:IPR001357","MiniFixture","2025-01-02",null,null,"gaf-2",5]
+      ]
+    },
+    {
+      "id": "filtered",
+      "params": {"accession":"P38398","aspect":"P","evidence_category":"electronic","evidence_code":"IEA","include_not":false},
+      "rows": [
+        [5,"GO:0006281","DNA repair","P","involved_in",false,"IEA","electronic","GO_REF:0000002","InterPro:IPR001357","MiniFixture","2025-01-02",null,null,"gaf-2",5]
+      ]
+    },
+    {
+      "id": "retired_and_not_hidden",
+      "params": {"accession":"P38398","aspect":"F","evidence_category":null,"evidence_code":null,"include_not":false},
+      "rows": []
+    }
+  ]
+}

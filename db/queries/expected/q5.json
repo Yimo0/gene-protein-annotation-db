@@ -1,0 +1,48 @@
+{
+  "columns": ["group","n_proteins","n_annotations"],
+  "cases": [
+    {
+      "id": "aspect",
+      "params": {"group_by":"aspect","set_id":null},
+      "rows": [
+        ["C",5,5],
+        ["F",2,2],
+        ["P",8,9]
+      ]
+    },
+    {
+      "id": "category",
+      "params": {"group_by":"evidence_category","set_id":null},
+      "rows": [
+        ["author",1,1],
+        ["computational",1,1],
+        ["electronic",2,2],
+        ["experimental",6,9],
+        ["high_throughput",2,2],
+        ["phylogenetic",1,1]
+      ]
+    },
+    {
+      "id": "code",
+      "params": {"group_by":"evidence_code","set_id":null},
+      "rows": [
+        ["HDA",2,2],
+        ["IBA",1,1],
+        ["IDA",4,4],
+        ["IEA",2,2],
+        ["IMP",5,5],
+        ["ISS",1,1],
+        ["TAS",1,1]
+      ]
+    },
+    {
+      "id": "set_scope",
+      "params": {"group_by":"aspect","set_id":1},
+      "rows": [
+        ["C",3,3],
+        ["F",1,1],
+        ["P",3,4]
+      ]
+    }
+  ]
+}

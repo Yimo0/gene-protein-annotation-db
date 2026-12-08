@@ -1,0 +1,31 @@
+{
+  "columns": ["batch_id","source","source_url","source_version","accessed_at","file_name","sha256","snapshot_id","status","n_read","n_inserted","n_unchanged","n_duplicate","n_rejected","n_unmapped","n_retired","error_message","started_by","started_at","finished_at","issue_unmapped","issue_duplicate","issue_rejected","unmapped_ids","issues"],
+  "cases": [
+    {
+      "id": "full",
+      "params": {"batch_id":5,"issue_type":null},
+      "rows": [
+        [5,"go_gaf","urn:gpdb:mini:current.gaf","gaf-2","2025-01-05T12:00:00+00:00","current.gaf","d92410baa60845261b7231b98f2c70fb93243e6cc97cc713a23d3b4d9fd0cf2c","mini-2","succeeded",21,15,3,1,1,1,1,null,"fixture","2025-01-05T12:00:00+00:00","2025-01-05T12:01:00+00:00",1,1,1,["Q9ZZZ9"],[{"line_no":20,"source_id":"Q9ZZZ9","issue_type":"unmapped","reason":"No matching protein accession"},{"line_no":21,"source_id":"P38398","issue_type":"duplicate","reason":"Repeated GAF row in this file"},{"line_no":22,"source_id":"GO:BAD","issue_type":"rejected","reason":"Malformed GO identifier"}]]
+      ]
+    },
+    {
+      "id": "filtered",
+      "params": {"batch_id":5,"issue_type":"rejected"},
+      "rows": [
+        [5,"go_gaf","urn:gpdb:mini:current.gaf","gaf-2","2025-01-05T12:00:00+00:00","current.gaf","d92410baa60845261b7231b98f2c70fb93243e6cc97cc713a23d3b4d9fd0cf2c","mini-2","succeeded",21,15,3,1,1,1,1,null,"fixture","2025-01-05T12:00:00+00:00","2025-01-05T12:01:00+00:00",1,1,1,["Q9ZZZ9"],[{"line_no":22,"source_id":"GO:BAD","issue_type":"rejected","reason":"Malformed GO identifier"}]]
+      ]
+    },
+    {
+      "id": "failed_retry",
+      "params": {"batch_id":6,"issue_type":null},
+      "rows": [
+        [6,"go_gaf","urn:gpdb:mini:retry.gaf","gaf-2","2025-01-06T12:00:00+00:00","retry.gaf","2c9037c02c7ca7948216a9cc3958add7967e65aa007cd00d23acfd28a758af1a","mini-2","failed",0,0,0,0,0,0,0,"Checksum mismatch","fixture","2025-01-06T12:00:00+00:00","2025-01-06T12:01:00+00:00",0,0,0,[],[]]
+      ]
+    },
+    {
+      "id": "missing",
+      "params": {"batch_id":999,"issue_type":null},
+      "rows": []
+    }
+  ]
+}
